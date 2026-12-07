@@ -10,7 +10,7 @@ export const meta = {
   fps: 10,
   frames: 16,
   tags: ['pixel-art', 'retro', 'cute', 'mushroom', 'fazenda-de-fungos'],
-  description: 'Cogumelo-Brilho fofo com chapéu vermelho, pintinhas creme e partículas de brilho dourado flutuando.'
+  description: 'Cogumelo-Brilho fofo com chapéu vermelho, pintinhas creme, contorno nítido e partículas douradas pontuais.'
 };
 
 export function render2D(ctx, helpers, state) {
@@ -20,60 +20,65 @@ export function render2D(ctx, helpers, state) {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
 
-  const t = state.t ?? (state.frameIndex / 16);
-  const tau = Math.PI * 2;
-  const squash = Math.sin(t * tau) > 0.45 ? 1 : 0;
+  const f = state.frameIndex;
+  const t = (f / 16) * Math.PI * 2;
+  const bob = Math.round(Math.sin(t) * 1);
+  const squash = Math.sin(t) > 0.5 ? 1 : 0;
 
-  // Sombra no chão
-  px(9, 27, 14, 2, 'rgba(10, 18, 12, 0.45)');
+  // Sombra discreta no chão
+  px(10, 27, 12, 2, 'rgba(14, 22, 16, 0.45)');
 
-  // Caule creme com sombreamento
-  px(11, 18 + squash, 10, 9 - squash, '#b8a586');
-  px(12, 18 + squash, 8, 9 - squash, '#f2e6cf');
-  px(13, 19 + squash, 3, 7 - squash, '#fff8ea');
+  // Caule com contorno escuro
+  px(11, 18 + squash, 10, 9 - squash, '#3a2b20');
+  px(12, 18 + squash, 8, 8 - squash, '#d4c3a3');
+  px(13, 19 + squash, 5, 7 - squash, '#f2e6cf');
+  px(17, 19 + squash, 2, 7 - squash, '#bda884');
 
   // Olhinhos fofos no caule
-  px(14, 21 + squash, 1, 2, '#2b2018');
-  px(17, 21 + squash, 1, 2, '#2b2018');
-  px(13, 23 + squash, 1, 1, '#e88b8b');
-  px(18, 23 + squash, 1, 1, '#e88b8b');
+  const blink = f === 12;
+  if (blink) {
+    px(13, 22 + squash, 2, 1, '#2b1d14');
+    px(17, 22 + squash, 2, 1, '#2b1d14');
+  } else {
+    px(13, 21 + squash, 2, 2, '#2b1d14');
+    px(17, 21 + squash, 2, 2, '#2b1d14');
+    px(13, 21 + squash, 1, 1, '#ffffff');
+    px(17, 21 + squash, 1, 1, '#ffffff');
+  }
+  px(12, 23 + squash, 1, 1, '#e88b8b');
+  px(19, 23 + squash, 1, 1, '#e88b8b');
 
-  // Chapéu vermelho-rubi
-  px(6, 14 + squash, 20, 5, '#7a1f1c');
-  px(7, 11 + squash, 18, 7, '#c83e37');
-  px(9, 8 + squash, 14, 4, '#e05348');
-  px(11, 7 + squash, 10, 2, '#f07167');
+  // Chapéu vermelho com contorno escuro
+  const cy = 9 + bob;
+  px(7, cy + 7, 18, 3, '#4a1418');
+  px(6, cy + 4, 20, 4, '#4a1418');
+  px(8, cy + 2, 16, 3, '#4a1418');
+  px(10, cy, 12, 3, '#4a1418');
+  px(12, cy - 1, 8, 2, '#4a1418');
+
+  // Preenchimento do chapéu
+  px(7, cy + 4, 18, 4, '#b82e36');
+  px(8, cy + 2, 16, 4, '#d94148');
+  px(10, cy + 1, 12, 3, '#eb5b5b');
+  px(12, cy, 8, 2, '#f5766e');
+  // Base interna do chapéu (lamelas)
+  px(8, cy + 8, 16, 1, '#d4b483');
 
   // Pintinhas creme
-  px(10, 10 + squash, 3, 2, '#fff5db');
-  px(17, 9 + squash, 3, 3, '#fff5db');
-  px(13, 14 + squash, 2, 2, '#fff5db');
-  px(21, 13 + squash, 2, 2, '#fff5db');
+  px(9, cy + 4, 2, 2, '#fff5db');
+  px(14, cy + 2, 3, 2, '#fff5db');
+  px(20, cy + 4, 2, 2, '#fff5db');
+  px(17, cy + 5, 2, 1, '#ffe6b3');
 
-  // Partículas de brilho dourado e estrelinhas flutuando suavemente (sem retângulo de aura)
-  const sparkles = [
-    { bx: 5, by: 12, phase: 0.0, star: true },
-    { bx: 26, by: 14, phase: 0.25, star: false },
-    { bx: 8, by: 6, phase: 0.5, star: false },
-    { bx: 24, by: 7, phase: 0.72, star: true },
-    { bx: 16, by: 4, phase: 0.38, star: false },
-    { bx: 4, by: 20, phase: 0.85, star: false }
+  // 5 partículas pontuais 1x1 douradas flutuando ao redor (sem nenhum retângulo de aura!)
+  const sparks = [
+    { x: 5 + Math.round(Math.sin(t) * 1), y: 12 - (f % 6), c: '#ffe875' },
+    { x: 26 + Math.round(Math.cos(t) * 1), y: 15 - ((f + 2) % 6), c: '#ffd24d' },
+    { x: 10, y: 5 - ((f + 4) % 4), c: '#fff3a8' },
+    { x: 22, y: 7 - ((f + 1) % 5), c: '#ffe875' },
+    { x: 16 + Math.round(Math.sin(t * 2)), y: 3 - ((f + 3) % 3), c: '#ffffff' }
   ];
-
-  for (const s of sparkles) {
-    const p = (t + s.phase) % 1;
-    const x = s.bx + Math.sin(p * tau) * 1.4;
-    const y = s.by - p * 4.5;
-    const pulse = Math.sin(p * Math.PI);
-    if (pulse > 0.2) {
-      const color = pulse > 0.7 ? '#fff7cc' : '#ffe066';
-      px(x, y, 1, 1, color);
-      if (s.star && pulse > 0.65) {
-        px(x - 1, y, 1, 1, 'rgba(255, 230, 128, 0.75)');
-        px(x + 1, y, 1, 1, 'rgba(255, 230, 128, 0.75)');
-        px(x, y - 1, 1, 1, 'rgba(255, 230, 128, 0.75)');
-        px(x, y + 1, 1, 1, 'rgba(255, 230, 128, 0.75)');
-      }
-    }
+  for (const s of sparks) {
+    px(s.x, s.y, 1, 1, s.c);
   }
 }
