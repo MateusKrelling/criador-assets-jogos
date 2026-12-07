@@ -7,10 +7,10 @@ export const meta = {
   height: 32,
   pixelArt: true,
   animated: true,
-  fps: 8,
-  frames: 4,
+  fps: 10,
+  frames: 16,
   tags: ['pixel-art', 'retro', 'alchemy', 'mortar', 'fazenda-de-fungos'],
-  description: 'Almofariz de pedra com pilão de madeira macerando cogumelos brilhantes.'
+  description: 'Almofariz de pedra com pilão de madeira macerando cogumelos brilhantes em movimento contínuo.'
 };
 
 export function render2D(ctx, helpers, state) {
@@ -20,9 +20,10 @@ export function render2D(ctx, helpers, state) {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
 
-  const f = state.frameIndex;
-  const pShiftX = f === 1 ? 2 : f === 3 ? -2 : 0;
-  const pShiftY = f === 0 || f === 2 ? 1 : -1;
+  const t = state.t ?? (state.frameIndex / 16);
+  const tau = Math.PI * 2;
+  const pShiftX = Math.round(Math.sin(t * tau) * 2.2);
+  const pShiftY = Math.round(Math.cos(t * tau * 2) * 1.1);
 
   // Sombra
   px(8, 26, 16, 2, 'rgba(10, 18, 12, 0.45)');
@@ -42,12 +43,18 @@ export function render2D(ctx, helpers, state) {
   px(10, 24, 12, 2, '#445052');
   px(9, 18, 5, 4, '#7b8f91');
 
-  // Partículas mágicas de esporos
-  if (f === 0 || f === 2) {
-    px(10, 12, 1, 1, '#a8f5bc');
-    px(21, 11, 1, 1, '#ffe680');
-  } else {
-    px(12, 10, 1, 1, '#ffe680');
-    px(20, 13, 1, 1, '#a8f5bc');
+  // Partículas mágicas de esporos subindo em loop perfeito
+  const sparks = [
+    { bx: 10, phase: 0.0, c: '#a8f5bc' },
+    { bx: 21, phase: 0.35, c: '#ffe680' },
+    { bx: 15, phase: 0.7, c: '#d4ffde' }
+  ];
+  for (const s of sparks) {
+    const p = (t + s.phase) % 1;
+    const x = s.bx + Math.sin(p * tau) * 1.2;
+    const y = 14 - p * 7;
+    if (Math.sin(p * Math.PI) > 0.2) {
+      px(x, y, 1, 1, s.c);
+    }
   }
 }
