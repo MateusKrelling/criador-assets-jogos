@@ -7,10 +7,10 @@ export const meta = {
   height: 48,
   pixelArt: true,
   animated: true,
-  fps: 6,
-  frames: 4,
+  fps: 10,
+  frames: 16,
   tags: ['pixel-art', 'retro', 'dungeon', 'well', 'fazenda-de-fungos'],
-  description: 'Poço antigo de pedra no centro da aldeia com névoa mágica subindo das profundezas.'
+  description: 'Poço antigo de pedra no centro da aldeia com névoa mágica azulada subindo em loop suave.'
 };
 
 export function render2D(ctx, helpers, state) {
@@ -20,7 +20,8 @@ export function render2D(ctx, helpers, state) {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   };
 
-  const f = state.frameIndex;
+  const t = state.t ?? (state.frameIndex / 16);
+  const tau = Math.PI * 2;
 
   // Sombra
   px(8, 41, 32, 4, 'rgba(8, 14, 16, 0.5)');
@@ -49,8 +50,26 @@ export function render2D(ctx, helpers, state) {
   // Corda descendo
   px(23, 15, 2, 14, '#cfb582');
 
-  // Névoa mágica azulada subindo
-  const ny = f * 2;
-  px(18, 25 - ny, 3, 2, 'rgba(98, 214, 212, 0.65)');
-  px(27, 23 - ((ny + 3) % 6), 3, 2, 'rgba(98, 214, 212, 0.5)');
+  // Névoa mágica azulada e partículas subindo em loop perfeito
+  const wisps = [
+    { bx: 17, phase: 0.0, w: 3 },
+    { bx: 26, phase: 0.33, w: 3 },
+    { bx: 21, phase: 0.66, w: 2 }
+  ];
+  for (const w of wisps) {
+    const p = (t + w.phase) % 1;
+    const x = w.bx + Math.sin(p * tau) * 1.5;
+    const y = 26 - p * 10;
+    const alpha = Math.sin(p * Math.PI) * 0.7;
+    px(x, y, w.w, 2, `rgba(98, 214, 212, ${alpha.toFixed(2)})`);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const p = (t + i / 3 + 0.15) % 1;
+    const x = 16 + i * 7 + Math.cos(p * tau) * 1.2;
+    const y = 26 - p * 11;
+    if (Math.sin(p * Math.PI) > 0.25) {
+      px(x, y, 1, 1, '#b8ffff');
+    }
+  }
 }
