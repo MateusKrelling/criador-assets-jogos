@@ -123,11 +123,11 @@ jobs:
       - name: Merge rendered assets into Pages artifact
         if: github.event_name != 'pull_request'
         run: |
-          mkdir -p _site
+          mkdir -p _site/assets
           cp -r web/dist/* _site/
           cp dist-assets/catalog.json _site/catalog.json
           cp dist-assets/build-report.json _site/build-report.json
-          cp -r dist-assets/assets _site/assets
+          cp -r dist-assets/assets/. _site/assets/
 
       - name: Setup GitHub Pages
         if: github.event_name != 'pull_request'
