@@ -1,3 +1,4 @@
+// AutoAsset Studio — anime-dungeoncrawler (hero-swordsman-idle)
 export const meta = {
   id: 'hero-swordsman-idle',
   name: 'Hero Swordsman (Idle)',
