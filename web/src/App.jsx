@@ -13,6 +13,7 @@ import {
 import Viewer2D from './components/Viewer2D.jsx';
 import Viewer3D from './components/Viewer3D.jsx';
 import BuildLogsPanel from './components/BuildLogsPanel.jsx';
+import FolderSidebar from './components/FolderSidebar.jsx';
 
 const FILTERS = [
   { id: 'all', label: 'Todos' },
@@ -40,6 +41,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('gallery'); // 'gallery' | 'logs'
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [selectedPath, setSelectedPath] = useState({ project: null, subfolder: null });
   const [selected, setSelected] = useState(null);
 
   useEffect(() => {
@@ -60,6 +62,11 @@ export default function App() {
 
     return list.filter((item) => {
       const { meta } = item;
+      const itemProject = item.project || 'geral';
+      const itemSubfolder = item.subfolder || meta.category || 'uncategorized';
+
+      if (selectedPath.project && itemProject !== selectedPath.project) return false;
+      if (selectedPath.subfolder && itemSubfolder !== selectedPath.subfolder) return false;
       if (filter === 'animated' && !meta.animated) return false;
       if (filter !== 'all' && filter !== 'animated' && meta.type !== filter) return false;
 
@@ -68,10 +75,12 @@ export default function App() {
         meta.name.toLowerCase().includes(q) ||
         meta.id.toLowerCase().includes(q) ||
         meta.category.toLowerCase().includes(q) ||
+        itemProject.toLowerCase().includes(q) ||
+        itemSubfolder.toLowerCase().includes(q) ||
         meta.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [catalog, search, filter]);
+  }, [catalog, search, filter, selectedPath]);
 
   const errorCount = report?.summary?.failed || 0;
 
@@ -123,46 +132,78 @@ export default function App() {
         {activeTab === 'logs' ? (
           <BuildLogsPanel report={report} />
         ) : (
-          <div className="flex flex-col gap-6">
-            {/* Barra de busca e filtros */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-md">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar por nome, tag ou categoria..."
-                  className="w-full rounded-lg border border-slate-800 bg-slate-900 pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
-                />
-              </div>
+          <div className="flex flex-col lg:flex-row items-start gap-6">
+            <FolderSidebar
+              assets={catalog?.assets || []}
+              selectedPath={selectedPath}
+              onSelectPath={setSelectedPath}
+            />
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {FILTERS.map((f) => (
+            <div className="flex-1 w-full flex flex-col gap-5">
+              {/* Breadcrumb da pasta atual */}
+              {selectedPath.project && (
+                <div className="flex items-center gap-2 text-xs text-slate-400">
                   <button
-                    key={f.id}
-                    onClick={() => setFilter(f.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                      filter === f.id
-                        ? 'bg-sky-600 text-white'
-                        : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
-                    }`}
+                    onClick={() => setSelectedPath({ project: null, subfolder: null })}
+                    className="hover:text-sky-400 transition"
                   >
-                    {f.label}
+                    Todos
                   </button>
-                ))}
-              </div>
-            </div>
+                  <span>/</span>
+                  <button
+                    onClick={() => setSelectedPath({ project: selectedPath.project, subfolder: null })}
+                    className={selectedPath.subfolder ? 'hover:text-sky-400 transition' : 'text-slate-100 font-medium'}
+                  >
+                    {selectedPath.project}
+                  </button>
+                  {selectedPath.subfolder && (
+                    <>
+                      <span>/</span>
+                      <span className="text-slate-100 font-medium">{selectedPath.subfolder}</span>
+                    </>
+                  )}
+                </div>
+              )}
 
-            {/* Grid de assets */}
-            {!catalog ? (
-              <div className="py-16 text-center text-sm text-slate-400">Carregando catálogo...</div>
-            ) : filteredAssets.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 py-16 text-center text-sm text-slate-400">
-                Nenhum asset encontrado para os filtros atuais.
+              {/* Barra de busca e filtros */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar por nome, tag, pasta ou categoria..."
+                    className="w-full rounded-lg border border-slate-800 bg-slate-900 pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {FILTERS.map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setFilter(f.id)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                        filter === f.id
+                          ? 'bg-sky-600 text-white'
+                          : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+
+              {/* Grid de assets */}
+              {!catalog ? (
+                <div className="py-16 text-center text-sm text-slate-400">Carregando catálogo...</div>
+              ) : filteredAssets.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-800 py-16 text-center text-sm text-slate-400">
+                  Nenhum asset encontrado para os filtros atuais.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredAssets.map((item) => {
                   const { meta, files } = item;
                   const previewSrc = files[`${meta.id}.gif`] || item.thumbnail;
@@ -220,8 +261,9 @@ export default function App() {
                     </button>
                   );
                 })}
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

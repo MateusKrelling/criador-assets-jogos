@@ -7,7 +7,9 @@ Este guia define o **contrato determinístico** e o **protocolo autônomo** para
 ## 1. Regras Fundamentais
 
 1. **Apenas código determinístico:** Canvas 2D, SVG ou Three.js. Nunca faça `fetch` externo ou dependa de imagens/URLs externas.
-2. **Um arquivo por asset:** salve em `assets-src/<id>.asset.js` usando ES Modules (`export const meta = ...`).
+2. **Organização em pastas (Jogo → Subcategoria):** salve cada asset em `assets-src/<nome-do-jogo>/<subcategoria>/<id>.asset.js` usando ES Modules (`export const meta = ...`).
+   - Exemplo: `assets-src/bosque-dos-esporos/personagens/gnomo-heroi.asset.js`, `assets-src/bosque-dos-esporos/plantas/cogumelo-musgo.asset.js`.
+   - O pipeline detecta automaticamente o **projeto/jogo** (1ª pasta) e a **subcategoria** (subpasta) e monta a árvore de pastas na galeria web. Arquivos na raiz `assets-src/` aparecem na pasta **Geral**.
 3. **Sem loops infinitos:** cada script roda em sandbox isolado com timeout (padrão 25s).
 4. **Loops perfeitos:** use `state.t` (que varia em `[0, 1)`) ou `state.frameIndex` (`0 .. totalFrames - 1`). Para oscilações contínuas, use `Math.sin(state.t * Math.PI * 2)` ou `helpers.sin01(state.t)`.
 

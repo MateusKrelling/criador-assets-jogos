@@ -81,6 +81,30 @@ async function copyDir(src, dest) {
   }
 }
 
+async function findAssetFiles(dir, baseDir = dir) {
+  const results = [];
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...(await findAssetFiles(fullPath, baseDir)));
+    } else if (entry.isFile() && entry.name.endsWith('.asset.js')) {
+      const relPath = path.relative(baseDir, fullPath).split(path.sep).join('/');
+      results.push(relPath);
+    }
+  }
+  return results.sort();
+}
+
+function parseFolderInfo(relPath, meta) {
+  const dirPart = path.posix.dirname(relPath);
+  const folder = dirPart === '.' ? '' : dirPart;
+  const parts = folder ? folder.split('/') : [];
+  const project = parts[0] || meta?.project || 'geral';
+  const subfolder = parts.length > 1 ? parts.slice(1).join('/') : (meta?.category || 'uncategorized');
+  return { folder, project, subfolder };
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const startedAt = new Date().toISOString();
@@ -89,8 +113,7 @@ async function main() {
   await fs.mkdir(path.join(opts.outDir, 'assets'), { recursive: true });
   await fs.mkdir(opts.cacheDir, { recursive: true });
 
-  const entries = await fs.readdir(ASSETS_SRC_DIR);
-  const assetFiles = entries.filter((f) => f.endsWith('.asset.js')).sort();
+  const assetFiles = await findAssetFiles(ASSETS_SRC_DIR);
 
   const { port, close: closeServer } = await startStaticServer(REPO_ROOT);
   const sandboxUrl = `http://127.0.0.1:${port}/pipeline/src/sandbox.html`;
@@ -116,9 +139,9 @@ async function main() {
   try {
     for (const fileName of assetFiles) {
       const t0 = Date.now();
-      const absPath = path.join(ASSETS_SRC_DIR, fileName);
+      const absPath = path.join(ASSETS_SRC_DIR, ...fileName.split('/'));
       const sourceCode = await fs.readFile(absPath, 'utf-8');
-      const hash = sha256(`${ENGINE_VERSION}:${sourceCode}`);
+      const hash = sha256(`${ENGINE_VERSION}:${fileName}:${sourceCode}`);
       const cacheEntryDir = path.join(opts.cacheDir, hash);
       const cacheMetaPath = path.join(cacheEntryDir, 'entry.json');
 
@@ -153,7 +176,8 @@ async function main() {
 
       try {
         await page.goto(sandboxUrl, { waitUntil: 'domcontentloaded', timeout: opts.timeoutMs });
-        const assetUrl = `http://127.0.0.1:${port}/assets-src/${encodeURIComponent(fileName)}?v=${hash.slice(0, 8)}`;
+        const encodedRel = fileName.split('/').map(encodeURIComponent).join('/');
+        const assetUrl = `http://127.0.0.1:${port}/assets-src/${encodedRel}?v=${hash.slice(0, 8)}`;
 
         const renderPromise = page.evaluate(
           async ({ url, name }) => window.__renderAsset(url, name),
@@ -202,9 +226,14 @@ async function main() {
           exportedFiles[zipName] = `assets/${meta.id}/${zipName}`;
         }
 
+        const folderInfo = parseFolderInfo(fileName, meta);
+
         const catalogEntry = {
           meta,
           sourceFile: `assets-src/${fileName}`,
+          folder: folderInfo.folder,
+          project: folderInfo.project,
+          subfolder: folderInfo.subfolder,
           hash,
           updatedAt: new Date().toISOString(),
           thumbnail: exportedFiles['thumbnail.png'],
