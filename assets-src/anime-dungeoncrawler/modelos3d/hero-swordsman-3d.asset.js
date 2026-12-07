@@ -1,6 +1,6 @@
 export const meta = {
   id: 'hero-swordsman-3d',
-  name: 'Hero Swordsman 3D (Aincrad)',
+  name: 'Hero Swordsman 3D (Aincrad V2)',
   category: 'modelos3d',
   type: '3d',
   width: 512,
@@ -8,14 +8,14 @@ export const meta = {
   animated: true,
   fps: 24,
   frames: 24,
-  tags: ['3d', 'anime', 'aincrad', 'hero', 'swordsman'],
+  tags: ['3d', 'anime', 'aincrad', 'hero', 'swordsman', 'v2'],
 };
 
 function createMat(THREE, color, opts = {}) {
   return new THREE.MeshStandardMaterial({
     color,
-    roughness: opts.roughness ?? 0.55,
-    metalness: opts.metalness ?? 0.12,
+    roughness: opts.roughness ?? 0.48,
+    metalness: opts.metalness ?? 0.14,
     emissive: opts.emissive ?? '#000000',
     emissiveIntensity: opts.emissiveIntensity ?? 0,
     flatShading: opts.flatShading ?? false,
@@ -23,37 +23,86 @@ function createMat(THREE, color, opts = {}) {
   });
 }
 
-function createSwordBladeGeo(THREE) {
+function createCurvedLockGeo(THREE, length, width, thickness, curve = 0.22) {
+  const geo = new THREE.CylinderGeometry(width * 0.5, 0.004, length, 6, 7, false);
+  geo.translate(0, -length * 0.5, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const u = Math.min(1, Math.max(0, -y / length));
+    const profile = u < 0.18 ? 0.78 + (u / 0.18) * 0.22 : Math.pow(Math.max(0, 1 - (u - 0.18) / 0.82), 0.72);
+    const nx = x * profile;
+    const nz = z * (thickness / width) * profile + Math.sin(u * Math.PI * 0.88) * curve * length;
+    pos.setXYZ(i, nx, y, nz);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createCoatPanelGeo(THREE, topW, botW, height, thickness, flareZ = 0.12) {
   const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(0.042, 0.04);
-  shape.lineTo(0.032, 0.78);
-  shape.lineTo(0, 0.96);
-  shape.lineTo(-0.032, 0.78);
-  shape.lineTo(-0.042, 0.04);
+  shape.moveTo(-topW * 0.5, 0);
+  shape.lineTo(topW * 0.5, 0);
+  shape.lineTo(botW * 0.5, -height);
+  shape.lineTo(0, -height - 0.05);
+  shape.lineTo(-botW * 0.5, -height);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.014,
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.005,
+    bevelSize: 0.004,
+    bevelSegments: 2,
+    curveSegments: 6,
+  });
+  geo.translate(0, 0, -thickness * 0.5);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const u = Math.min(1, Math.max(0, -y / (height + 0.05)));
+    const bend = u * u * flareZ;
+    pos.setXYZ(i, x, y, z - bend);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createSwordBladeGeo(THREE) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(0.056, 0.05);
+  shape.lineTo(0.048, 0.82);
+  shape.lineTo(0, 1.04);
+  shape.lineTo(-0.048, 0.82);
+  shape.lineTo(-0.056, 0.05);
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.016,
     bevelEnabled: true,
     bevelThickness: 0.008,
-    bevelSize: 0.007,
+    bevelSize: 0.008,
     bevelSegments: 2,
   });
-  geo.translate(0, 0, -0.007);
+  geo.translate(0, 0, -0.008);
   return geo;
 }
 
 function createCrossguardGeo(THREE) {
   const shape = new THREE.Shape();
-  shape.moveTo(0, -0.025);
-  shape.lineTo(0.14, 0.01);
-  shape.lineTo(0.16, 0.055);
-  shape.lineTo(0.05, 0.035);
-  shape.lineTo(0, 0.05);
-  shape.lineTo(-0.05, 0.035);
-  shape.lineTo(-0.16, 0.055);
-  shape.lineTo(-0.14, 0.01);
+  shape.moveTo(0, -0.03);
+  shape.lineTo(0.15, 0.015);
+  shape.lineTo(0.18, 0.065);
+  shape.lineTo(0.06, 0.042);
+  shape.lineTo(0, 0.06);
+  shape.lineTo(-0.06, 0.042);
+  shape.lineTo(-0.18, 0.065);
+  shape.lineTo(-0.15, 0.015);
   shape.closePath();
 
   const geo = new THREE.ExtrudeGeometry(shape, {
@@ -67,440 +116,445 @@ function createCrossguardGeo(THREE) {
   return geo;
 }
 
-function createPauldronGeo(THREE) {
-  const shape = new THREE.Shape();
-  shape.moveTo(-0.09, 0.05);
-  shape.lineTo(0.09, 0.05);
-  shape.lineTo(0.12, -0.05);
-  shape.lineTo(0, -0.10);
-  shape.lineTo(-0.12, -0.05);
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.14,
-    bevelEnabled: true,
-    bevelThickness: 0.015,
-    bevelSize: 0.012,
-    bevelSegments: 2,
-  });
-  geo.center();
-  return geo;
-}
-
 export function build3D(THREE, root) {
+  // Vibrant cel-shaded anime palette — NEVER flat black
   const mats = {
-    coatDark: createMat(THREE, '#111827', { roughness: 0.62, metalness: 0.12 }),
-    coatSlate: createMat(THREE, '#1e293b', { roughness: 0.52, metalness: 0.2 }),
-    leather: createMat(THREE, '#0f172a', { roughness: 0.68, metalness: 0.1 }),
-    silver: createMat(THREE, '#cbd5e1', { roughness: 0.25, metalness: 0.82 }),
-    bladeSteel: createMat(THREE, '#e2e8f0', {
+    coatMain: createMat(THREE, '#24324a', { roughness: 0.48, metalness: 0.16 }),
+    coatMid: createMat(THREE, '#334155', { roughness: 0.45, metalness: 0.18 }),
+    coatUnder: createMat(THREE, '#1e3a5f', { roughness: 0.5, metalness: 0.14 }),
+    pants: createMat(THREE, '#273449', { roughness: 0.54, metalness: 0.1 }),
+    boots: createMat(THREE, '#1e293b', { roughness: 0.42, metalness: 0.25 }),
+    silver: createMat(THREE, '#e2e8f0', { roughness: 0.22, metalness: 0.85 }),
+    whiteStrap: createMat(THREE, '#f1f5f9', { roughness: 0.35, metalness: 0.15 }),
+    cyanLining: createMat(THREE, '#38bdf8', {
+      roughness: 0.28,
+      metalness: 0.2,
+      emissive: '#0284c7',
+      emissiveIntensity: 0.65,
+      side: THREE.DoubleSide,
+    }),
+    cyanGlow: createMat(THREE, '#7dd3fc', {
       roughness: 0.18,
-      metalness: 0.88,
+      metalness: 0.25,
       emissive: '#38bdf8',
+      emissiveIntensity: 1.8,
+    }),
+    goldAccent: createMat(THREE, '#facc15', {
+      roughness: 0.28,
+      metalness: 0.78,
+      emissive: '#ca8a04',
+      emissiveIntensity: 0.2,
+    }),
+    bladeSteel: createMat(THREE, '#e2e8f0', {
+      roughness: 0.16,
+      metalness: 0.9,
+      emissive: '#38bdf8',
+      emissiveIntensity: 0.22,
+    }),
+    skin: createMat(THREE, '#fde6d8', { roughness: 0.55, metalness: 0.02 }),
+    hairBase: createMat(THREE, '#1e293b', {
+      roughness: 0.38,
+      metalness: 0.2,
+      emissive: '#1e3a8a',
       emissiveIntensity: 0.18,
     }),
-    cyanGlow: createMat(THREE, '#38bdf8', {
-      roughness: 0.2,
-      metalness: 0.3,
-      emissive: '#0ea5e9',
-      emissiveIntensity: 1.7,
+    hairHighlight: createMat(THREE, '#3b82f6', {
+      roughness: 0.32,
+      metalness: 0.26,
+      emissive: '#2563eb',
+      emissiveIntensity: 0.28,
     }),
-    eyeGlow: createMat(THREE, '#7dd3fc', {
+    eyeIris: createMat(THREE, '#38bdf8', {
       roughness: 0.15,
       metalness: 0.1,
       emissive: '#38bdf8',
-      emissiveIntensity: 2.1,
+      emissiveIntensity: 1.6,
     }),
-    skin: createMat(THREE, '#fde6d8', { roughness: 0.6, metalness: 0.02 }),
-    hair: createMat(THREE, '#0f172a', { roughness: 0.45, metalness: 0.18 }),
-    hairHighlight: createMat(THREE, '#1e293b', { roughness: 0.4, metalness: 0.22 }),
-    white: createMat(THREE, '#f8fafc', { roughness: 0.3, metalness: 0.05 }),
+    eyeDark: createMat(THREE, '#1e293b', { roughness: 0.3, metalness: 0.05 }),
+    white: createMat(THREE, '#ffffff', { roughness: 0.25, metalness: 0.02 }),
   };
 
-  // === LEGS (soles strictly at y = 0) ===
-  function buildLeg(name, xPos) {
+  // === LEGS (soles strictly at y = 0.000) ===
+  function buildLeg(name, sideSign) {
     const leg = new THREE.Group();
     leg.name = name;
-    leg.position.set(xPos, 0.88, 0);
+    leg.position.set(sideSign * 0.115, 0.88, 0);
 
-    // Thigh
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.072, 0.40, 10), mats.coatSlate);
-    thigh.position.set(0, -0.20, 0);
+    // Slender anime thigh
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.42, 12), mats.pants);
+    thigh.position.y = -0.21;
     leg.add(thigh);
 
-    // Knee armor plate
-    const knee = new THREE.Mesh(new THREE.OctahedronGeometry(0.068, 1), mats.coatDark);
-    knee.scale.set(0.95, 1.05, 0.78);
-    knee.position.set(0, -0.42, 0.032);
+    // Knee guard
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 8), mats.coatMid);
+    knee.position.set(0, -0.42, 0.015);
+    knee.scale.set(0.95, 1.05, 0.85);
     leg.add(knee);
-
-    const kneeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.016, 0.02), mats.cyanGlow);
-    kneeTrim.position.set(0, -0.40, 0.082);
+    const kneeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.02), mats.silver);
+    kneeTrim.position.set(0, -0.42, 0.058);
     leg.add(kneeTrim);
 
-    // Shin / tall boot shaft
-    const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.39, 10), mats.leather);
-    bootShaft.position.set(0, -0.63, -0.005);
+    // Tall sleek anime boot
+    const bootShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, 0.37, 12), mats.boots);
+    bootShaft.position.y = -0.61;
     leg.add(bootShaft);
 
-    // Boot cuff & silver strap
-    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.074, 0.06, 10), mats.coatSlate);
-    bootCuff.position.set(0, -0.47, 0);
+    // Boot cuff + cyan stripe
+    const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.061, 0.055, 12), mats.silver);
+    bootCuff.position.y = -0.46;
     leg.add(bootCuff);
+    const bootGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.014, 12), mats.cyanGlow);
+    bootGlow.position.y = -0.495;
+    leg.add(bootGlow);
 
-    const bootStrap = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.010, 6, 12), mats.silver);
-    bootStrap.rotation.x = Math.PI / 2;
-    bootStrap.position.set(0, -0.58, -0.005);
-    leg.add(bootStrap);
-
-    // Foot upper
-    const footUpper = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.065, 0.21), mats.leather);
-    footUpper.position.set(0, -0.822, 0.042);
-    leg.add(footUpper);
-
-    // Tapered toe cap
-    const toeCap = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.085, 6), mats.coatSlate);
-    toeCap.rotation.x = Math.PI / 2;
-    toeCap.scale.set(0.95, 1, 0.58);
-    toeCap.position.set(0, -0.835, 0.165);
+    // Foot + sole strictly at y = -0.88 -> world y = 0.000
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.065, 0.21), mats.boots);
+    foot.position.set(0, -0.8475, 0.042);
+    leg.add(foot);
+    const toeCap = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.032, 0.065), mats.silver);
+    toeCap.position.set(0, -0.858, 0.125);
     leg.add(toeCap);
-
-    // Flat sole anchored at world y = 0.00 (local y = -0.88 + 0.015 = -0.865)
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.03, 0.25), mats.coatDark);
-    sole.position.set(0, -0.865, 0.048);
-    leg.add(sole);
 
     return leg;
   }
 
-  const legRight = buildLeg('LegRight', -0.13);
-  const legLeft = buildLeg('LegLeft', 0.13);
+  const legRight = buildLeg('LegRight', -1);
+  const legLeft = buildLeg('LegLeft', 1);
   root.add(legRight, legLeft);
 
-  // === TORSO ===
+  // === TORSO (slender anime V-taper, slim waist) ===
   const torso = new THREE.Group();
   torso.name = 'Torso';
   torso.position.set(0, 0.88, 0);
   root.add(torso);
 
-  // Pelvis & Belt
-  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.14, 10), mats.coatDark);
-  pelvis.scale.set(1.12, 1, 0.78);
-  pelvis.position.set(0, 0.04, 0);
-  torso.add(pelvis);
+  // Slim waist
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.115, 0.16, 12), mats.coatUnder);
+  waist.position.y = 0.08;
+  waist.scale.set(1.08, 1, 0.78);
+  torso.add(waist);
 
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.156, 0.158, 0.065, 10), mats.leather);
-  belt.scale.set(1.12, 1, 0.82);
-  belt.position.set(0, 0.10, 0);
-  torso.add(belt);
-
-  const beltBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.07, 0.03), mats.silver);
-  beltBuckle.position.set(0, 0.10, 0.128);
-  torso.add(beltBuckle);
-
-  const beltGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), mats.cyanGlow);
-  beltGem.position.set(0, 0.10, 0.148);
-  torso.add(beltGem);
-
-  // Front & side coat tails (split long obsidian coat)
-  function addCoatPanel(x, z, rotY, rotZ, width, height) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.024), mats.coatDark);
-    panel.position.set(x, -height * 0.5 + 0.06, z);
-    panel.rotation.set(0.06, rotY, rotZ);
-    torso.add(panel);
-
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.006, 0.018, 0.028), mats.cyanGlow);
-    trim.position.set(0, -height * 0.46, 0);
-    panel.add(trim);
-  }
-  addCoatPanel(-0.14, 0.10, 0.25, -0.09, 0.15, 0.54);
-  addCoatPanel(0.14, 0.10, -0.25, 0.09, 0.15, 0.54);
-  addCoatPanel(-0.185, -0.02, 1.38, -0.08, 0.17, 0.58);
-  addCoatPanel(0.185, -0.02, -1.38, 0.08, 0.17, 0.58);
-
-  // Heroic V-tapered Chest
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.142, 0.42, 10), mats.coatDark);
-  chest.scale.set(1.1, 1, 0.72);
-  chest.position.set(0, 0.34, 0);
+  // Upper chest coat (slender rounded V-taper, NOT boxy)
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.125, 0.34, 14), mats.coatMain);
+  chest.position.y = 0.32;
+  chest.scale.set(1.12, 1, 0.74);
   torso.add(chest);
 
-  // Inner chest vest & cyan vertical trims
-  const vest = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.36, 0.03), mats.coatSlate);
-  vest.position.set(0, 0.34, 0.132);
-  torso.add(vest);
+  // Back silver trim V-lines (iconic from behind!)
+  const backSpine = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.36, 0.02), mats.silver);
+  backSpine.position.set(0, 0.31, -0.122);
+  torso.add(backSpine);
+  const backGlowLine = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.32, 0.024), mats.cyanGlow);
+  backGlowLine.position.set(0, 0.31, -0.125);
+  torso.add(backGlowLine);
 
-  for (const side of [-1, 1]) {
-    const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.38, 0.025), mats.coatSlate);
-    lapel.position.set(side * 0.105, 0.34, 0.14);
-    lapel.rotation.z = -side * 0.12;
-    torso.add(lapel);
+  // Waist belt with silver buckle & cyan gem
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.052, 14), mats.boots);
+  belt.position.y = 0.08;
+  belt.scale.set(1.12, 1, 0.82);
+  torso.add(belt);
+  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.056, 0.03), mats.silver);
+  buckle.position.set(0, 0.08, 0.105);
+  torso.add(buckle);
+  const buckleGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.018, 0), mats.cyanGlow);
+  buckleGem.position.set(0, 0.08, 0.122);
+  torso.add(buckleGem);
 
-    const cyanTrim = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.36, 0.015), mats.cyanGlow);
-    cyanTrim.position.set(side * 0.085, 0.34, 0.155);
-    cyanTrim.rotation.z = -side * 0.12;
-    torso.add(cyanTrim);
-  }
+  // Diagonal white/silver chest bandolier (front & back!) with cyan chest crystal
+  const bandolierFront = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.44, 0.022), mats.whiteStrap);
+  bandolierFront.position.set(0.01, 0.28, 0.125);
+  bandolierFront.rotation.z = -0.58;
+  torso.add(bandolierFront);
 
-  // Silver diagonal bandolier across chest
-  const bandolier = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.48, 0.025), mats.silver);
-  bandolier.position.set(0, 0.34, 0.155);
-  bandolier.rotation.z = -0.62;
-  torso.add(bandolier);
-
-  const bandolierBack = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.46, 0.022), mats.silver);
-  bandolierBack.position.set(0, 0.34, -0.142);
-  bandolierBack.rotation.z = 0.62;
+  const bandolierBack = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.44, 0.022), mats.whiteStrap);
+  bandolierBack.position.set(0.01, 0.28, -0.128);
+  bandolierBack.rotation.z = 0.58;
   torso.add(bandolierBack);
 
-  const chestClasp = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.032), mats.silver);
-  chestClasp.position.set(0.02, 0.38, 0.165);
-  chestClasp.rotation.z = -0.62;
-  torso.add(chestClasp);
+  const chestGemMount = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.022, 6), mats.silver);
+  chestGemMount.rotation.x = Math.PI * 0.5;
+  chestGemMount.position.set(-0.04, 0.35, 0.135);
+  torso.add(chestGemMount);
+  const chestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), mats.cyanGlow);
+  chestGem.position.set(-0.04, 0.35, 0.148);
+  torso.add(chestGem);
 
-  // High Anime Standing Collar
-  const collar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.125, 0.138, 0.11, 10, 1, true, Math.PI * 0.22, Math.PI * 1.56),
-    mats.coatDark
+  // Stylized high anime collar with silver trim & cyan inner glow
+  const collarOuter = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.115, 0.138, 0.11, 14, 1, true, Math.PI * 0.22, Math.PI * 1.56),
+    mats.coatMain
   );
-  collar.material = createMat(THREE, '#111827', { roughness: 0.58, metalness: 0.15, side: THREE.DoubleSide });
-  collar.position.set(0, 0.56, -0.01);
-  collar.rotation.y = Math.PI;
-  torso.add(collar);
+  collarOuter.position.set(0, 0.525, -0.01);
+  collarOuter.rotation.y = Math.PI;
+  torso.add(collarOuter);
 
   const collarRim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.124, 0.008, 6, 16, Math.PI * 1.5),
-    mats.cyanGlow
+    new THREE.TorusGeometry(0.115, 0.011, 8, 18, Math.PI * 1.56),
+    mats.silver
   );
-  collarRim.rotation.x = Math.PI / 2;
-  collarRim.rotation.z = Math.PI * 0.75;
-  collarRim.position.set(0, 0.612, -0.01);
+  collarRim.position.set(0, 0.578, -0.01);
+  collarRim.rotation.x = Math.PI * 0.5;
+  collarRim.rotation.z = Math.PI * 0.72;
   torso.add(collarRim);
 
-  // === CAPE (3 articulated segments on back) ===
+  const collarInner = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.108, 0.128, 0.095, 14, 1, true, Math.PI * 0.22, Math.PI * 1.56),
+    mats.cyanLining
+  );
+  collarInner.position.set(0, 0.525, -0.01);
+  collarInner.rotation.y = Math.PI;
+  torso.add(collarInner);
+
+  // === CAPE / SPLIT 3-PANEL FLARED COAT-TAILS + FLOWING SCARF (iconic rear view!) ===
   const cape = new THREE.Group();
   cape.name = 'Cape';
-  cape.position.set(0, 0.53, -0.135);
+  cape.position.set(0, 0.08, -0.095);
   torso.add(cape);
 
-  const capeSeg1 = new THREE.Group();
-  capeSeg1.name = 'CapeSeg1';
-  const seg1Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.028), mats.coatDark);
-  seg1Mesh.position.set(0, -0.18, -0.01);
-  capeSeg1.add(seg1Mesh);
-  cape.add(capeSeg1);
+  // Center rear coat-tail panel (outer steel-blue + bright cyan inner lining + silver hem)
+  const centerTail = new THREE.Group();
+  centerTail.name = 'CoatTailCenter';
+  cape.add(centerTail);
 
-  const capeSeg2 = new THREE.Group();
-  capeSeg2.name = 'CapeSeg2';
-  capeSeg2.position.set(0, -0.35, -0.01);
-  const seg2Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.36, 0.024), mats.coatDark);
-  seg2Mesh.position.set(0, -0.18, 0);
-  capeSeg2.add(seg2Mesh);
-  capeSeg1.add(capeSeg2);
+  const centerOuter = new THREE.Mesh(createCoatPanelGeo(THREE, 0.20, 0.34, 0.62, 0.016, 0.15), mats.coatMain);
+  centerTail.add(centerOuter);
+  const centerInner = new THREE.Mesh(createCoatPanelGeo(THREE, 0.18, 0.31, 0.60, 0.008, 0.14), mats.cyanLining);
+  centerInner.position.set(0, -0.005, 0.012);
+  centerTail.add(centerInner);
+  const centerHem = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.022, 0.022), mats.silver);
+  centerHem.position.set(0, -0.61, -0.145);
+  centerTail.add(centerHem);
 
-  const capeSeg3 = new THREE.Group();
-  capeSeg3.name = 'CapeSeg3';
-  capeSeg3.position.set(0, -0.35, 0);
-  const seg3Mesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.020), mats.coatDark);
-  seg3Mesh.position.set(0, -0.17, 0);
-  capeSeg3.add(seg3Mesh);
+  // Left & Right flared side coat-tail panels (creating bell/swallowtail silhouette)
+  const sideTailLeft = new THREE.Group();
+  sideTailLeft.name = 'CoatTailLeft';
+  sideTailLeft.position.set(0.135, 0, 0.055);
+  sideTailLeft.rotation.y = 0.62;
+  sideTailLeft.rotation.z = 0.12;
+  cape.add(sideTailLeft);
 
-  const capeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.545, 0.022, 0.026), mats.cyanGlow);
-  capeTrim.position.set(0, -0.325, 0);
-  capeSeg3.add(capeTrim);
-  capeSeg2.add(capeSeg3);
+  sideTailLeft.add(new THREE.Mesh(createCoatPanelGeo(THREE, 0.15, 0.25, 0.58, 0.014, 0.13), mats.coatMid));
+  const leftInner = new THREE.Mesh(createCoatPanelGeo(THREE, 0.135, 0.22, 0.56, 0.007, 0.12), mats.cyanLining);
+  leftInner.position.set(0, -0.005, 0.011);
+  sideTailLeft.add(leftInner);
 
-  // === HEAD (Anime stylized proportions & spiky 3D hair) ===
+  const sideTailRight = new THREE.Group();
+  sideTailRight.name = 'CoatTailRight';
+  sideTailRight.position.set(-0.135, 0, 0.055);
+  sideTailRight.rotation.y = -0.62;
+  sideTailRight.rotation.z = -0.12;
+  cape.add(sideTailRight);
+
+  sideTailRight.add(new THREE.Mesh(createCoatPanelGeo(THREE, 0.15, 0.25, 0.58, 0.014, 0.13), mats.coatMid));
+  const rightInner = new THREE.Mesh(createCoatPanelGeo(THREE, 0.135, 0.22, 0.56, 0.007, 0.12), mats.cyanLining);
+  rightInner.position.set(0, -0.005, 0.011);
+  sideTailRight.add(rightInner);
+
+  // Flowing shoulder scarf / half-cape ribbon attached near neck
+  const scarfSeg1 = new THREE.Group();
+  scarfSeg1.name = 'ScarfSeg1';
+  scarfSeg1.position.set(0.06, 0.42, -0.02);
+  cape.add(scarfSeg1);
+  const scarfMesh1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.24, 0.018), mats.cyanLining);
+  scarfMesh1.position.set(0, -0.12, -0.04);
+  scarfMesh1.rotation.x = 0.22;
+  scarfSeg1.add(scarfMesh1);
+
+  const scarfSeg2 = new THREE.Group();
+  scarfSeg2.name = 'ScarfSeg2';
+  scarfSeg2.position.set(0, -0.23, -0.065);
+  scarfSeg1.add(scarfSeg2);
+  const scarfMesh2 = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.24, 0.014), mats.silver);
+  scarfMesh2.position.set(0, -0.12, -0.03);
+  scarfMesh2.rotation.x = 0.18;
+  scarfSeg2.add(scarfMesh2);
+
+  // === HEAD + VOLUMINOUS 16-STRAND SCULPTED ANIME HAIR ===
   const head = new THREE.Group();
   head.name = 'Head';
-  head.position.set(0, 0.57, 0.01);
+  head.position.set(0, 0.56, 0.01);
   torso.add(head);
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 0.09, 8), mats.skin);
-  neck.position.set(0, 0.03, 0);
+  // Neck
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.11, 10), mats.skin);
+  neck.position.y = 0.04;
   head.add(neck);
 
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.128, 14, 12), mats.skin);
-  cranium.scale.set(0.94, 1.04, 0.96);
-  cranium.position.set(0, 0.165, 0.005);
-  head.add(cranium);
+  // Anime sculpted head shape (slightly elongated jaw/chin)
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.128, 16, 14), mats.skin);
+  skull.position.y = 0.20;
+  skull.scale.set(0.94, 1.06, 0.96);
+  head.add(skull);
 
-  // Anime pointed chin
-  const chin = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.09, 8), mats.skin);
+  const chin = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.08, 10), mats.skin);
+  chin.position.set(0, 0.098, 0.032);
   chin.rotation.x = Math.PI;
-  chin.scale.set(1.0, 1.0, 0.85);
-  chin.position.set(0, 0.075, 0.025);
+  chin.scale.set(1.1, 1, 0.85);
   head.add(chin);
 
-  // Expressive luminous cyan anime eyes
-  for (const side of [-1, 1]) {
-    const eyeWhite = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.028, 0.012), mats.white);
-    eyeWhite.position.set(side * 0.046, 0.155, 0.116);
-    eyeWhite.rotation.y = side * 0.2;
-    head.add(eyeWhite);
+  // Expressive anime eyes (cyan iris + white catchlight)
+  [-1, 1].forEach((side) => {
+    const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), mats.white);
+    sclera.position.set(side * 0.044, 0.195, 0.112);
+    sclera.scale.set(1.2, 0.9, 0.4);
+    head.add(sclera);
 
-    const iris = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.026, 0.014), mats.eyeGlow);
-    iris.position.set(side * 0.045, 0.154, 0.120);
-    iris.rotation.y = side * 0.2;
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), mats.eyeIris);
+    iris.position.set(side * 0.044, 0.193, 0.119);
+    iris.scale.set(1.0, 1.12, 0.4);
     head.add(iris);
 
-    const lash = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.008, 0.016), mats.hair);
-    lash.position.set(side * 0.046, 0.171, 0.121);
-    lash.rotation.y = side * 0.2;
-    lash.rotation.z = -side * 0.08;
-    head.add(lash);
-
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.009, 0.012), mats.hair);
-    brow.position.set(side * 0.046, 0.190, 0.120);
-    brow.rotation.y = side * 0.18;
-    brow.rotation.z = -side * 0.16;
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.01), mats.hairBase);
+    brow.position.set(side * 0.046, 0.228, 0.118);
+    brow.rotation.z = side * -0.14;
     head.add(brow);
-  }
-
-  // Hair base dome
-  const hairCap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.138, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    mats.hair
-  );
-  hairCap.position.set(0, 0.175, -0.006);
-  hairCap.rotation.x = -0.18;
-  head.add(hairCap);
-
-  // Spiky 3D hair locks (cones flattened & angled for anime silhouette up to y ~ 1.85)
-  const hairSpikes = [
-    // Front bangs
-    { pos: [0.0, 0.21, 0.115], rot: [2.55, 0, 0.06], scale: [0.65, 1.0, 0.35], r: 0.036, h: 0.13 },
-    { pos: [-0.048, 0.215, 0.105], rot: [2.52, -0.25, -0.18], scale: [0.7, 1.0, 0.35], r: 0.038, h: 0.14 },
-    { pos: [0.052, 0.215, 0.102], rot: [2.50, 0.28, 0.22], scale: [0.7, 1.0, 0.35], r: 0.038, h: 0.135 },
-    // Side locks framing face
-    { pos: [-0.115, 0.17, 0.045], rot: [2.85, -0.4, -0.22], scale: [0.55, 1.0, 0.45], r: 0.042, h: 0.17 },
-    { pos: [0.115, 0.17, 0.045], rot: [2.85, 0.4, 0.22], scale: [0.55, 1.0, 0.45], r: 0.042, h: 0.17 },
-    // Crown & top dynamic spikes (reaching world y ~ 1.85)
-    { pos: [0.0, 0.31, -0.01], rot: [-0.28, 0, 0.08], scale: [0.75, 1.0, 0.55], r: 0.055, h: 0.17 },
-    { pos: [-0.065, 0.295, -0.02], rot: [-0.32, 0, 0.42], scale: [0.7, 1.0, 0.55], r: 0.052, h: 0.16 },
-    { pos: [0.068, 0.295, -0.02], rot: [-0.30, 0, -0.45], scale: [0.7, 1.0, 0.55], r: 0.052, h: 0.16 },
-    // Back spikes
-    { pos: [0.0, 0.255, -0.115], rot: [-1.15, 0, 0], scale: [0.85, 1.0, 0.5], r: 0.06, h: 0.18 },
-    { pos: [-0.075, 0.22, -0.105], rot: [-1.25, -0.35, 0.3], scale: [0.75, 1.0, 0.5], r: 0.055, h: 0.17 },
-    { pos: [0.075, 0.22, -0.105], rot: [-1.25, 0.35, -0.3], scale: [0.75, 1.0, 0.5], r: 0.055, h: 0.17 },
-    { pos: [-0.05, 0.14, -0.115], rot: [-2.1, -0.2, 0.18], scale: [0.7, 1.0, 0.45], r: 0.052, h: 0.16 },
-    { pos: [0.05, 0.14, -0.115], rot: [-2.1, 0.2, -0.18], scale: [0.7, 1.0, 0.45], r: 0.052, h: 0.16 },
-  ];
-
-  hairSpikes.forEach((sp, i) => {
-    const mesh = new THREE.Mesh(
-      new THREE.ConeGeometry(sp.r, sp.h, 5),
-      i % 3 === 0 ? mats.hairHighlight : mats.hair
-    );
-    mesh.position.set(...sp.pos);
-    mesh.rotation.set(...sp.rot);
-    mesh.scale.set(...sp.scale);
-    head.add(mesh);
   });
 
-  // === ARMS ===
-  const pauldronGeo = createPauldronGeo(THREE);
+  // Full anime hair dome covering back/top of skull completely
+  const hairGroup = new THREE.Group();
+  hairGroup.name = 'AnimeHair';
+  hairGroup.position.set(0, 0.205, -0.008);
+  head.add(hairGroup);
 
-  function buildArm(name, side) {
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.142, 16, 14), mats.hairBase);
+  hairCrown.position.set(0, 0.015, -0.012);
+  hairCrown.scale.set(1.04, 1.06, 1.06);
+  hairGroup.add(hairCrown);
+
+  // 16 sculpted curved anime hair locks covering 100% of nape, back, sides, crown & asymmetrical bangs
+  const hairSpecs = [
+    // 6 thick back/nape locks (crucial for rear camera view!)
+    { pos: [0.0, 0.10, -0.105], rot: [-0.24, 0, 0], len: 0.29, w: 0.095, t: 0.042, c: -0.22, hl: false },
+    { pos: [-0.062, 0.095, -0.095], rot: [-0.22, -0.32, -0.14], len: 0.28, w: 0.088, t: 0.04, c: -0.20, hl: true },
+    { pos: [0.062, 0.095, -0.095], rot: [-0.22, 0.32, 0.14], len: 0.28, w: 0.088, t: 0.04, c: -0.20, hl: false },
+    { pos: [-0.105, 0.075, -0.06], rot: [-0.16, -0.78, -0.22], len: 0.26, w: 0.082, t: 0.038, c: -0.18, hl: false },
+    { pos: [0.105, 0.075, -0.06], rot: [-0.16, 0.78, 0.22], len: 0.26, w: 0.082, t: 0.038, c: -0.18, hl: true },
+    { pos: [0.0, 0.03, -0.125], rot: [-0.34, 0, 0.06], len: 0.22, w: 0.092, t: 0.038, c: -0.28, hl: true },
+    // 4 upper crown sweeping locks (silhouette volume & anime spiky tips)
+    { pos: [-0.04, 0.135, -0.03], rot: [-0.55, -0.45, -0.28], len: 0.24, w: 0.08, t: 0.036, c: -0.25, hl: true },
+    { pos: [0.045, 0.135, -0.03], rot: [-0.52, 0.48, 0.26], len: 0.24, w: 0.08, t: 0.036, c: -0.25, hl: false },
+    { pos: [-0.095, 0.115, 0.01], rot: [-0.25, -1.15, -0.35], len: 0.22, w: 0.074, t: 0.034, c: -0.2, hl: false },
+    { pos: [0.095, 0.115, 0.01], rot: [-0.25, 1.15, 0.35], len: 0.22, w: 0.074, t: 0.034, c: -0.2, hl: true },
+    // 2 cheek-framing sideburns
+    { pos: [-0.118, 0.045, 0.045], rot: [0.12, -1.3, -0.12], len: 0.21, w: 0.056, t: 0.028, c: 0.15, hl: false },
+    { pos: [0.118, 0.045, 0.045], rot: [0.12, 1.3, 0.12], len: 0.21, w: 0.056, t: 0.028, c: 0.15, hl: false },
+    // 4 asymmetrical diagonal anime bangs over forehead/eyes
+    { pos: [-0.055, 0.115, 0.088], rot: [0.22, -0.2, 0.24], len: 0.19, w: 0.068, t: 0.03, c: 0.2, hl: false },
+    { pos: [0.01, 0.122, 0.098], rot: [0.24, 0.08, 0.16], len: 0.21, w: 0.064, t: 0.028, c: 0.22, hl: true },
+    { pos: [0.068, 0.112, 0.085], rot: [0.2, 0.28, -0.18], len: 0.18, w: 0.062, t: 0.028, c: 0.18, hl: false },
+    { pos: [-0.095, 0.095, 0.075], rot: [0.18, -0.5, 0.12], len: 0.17, w: 0.055, t: 0.026, c: 0.16, hl: true },
+  ];
+
+  hairSpecs.forEach((s) => {
+    const lock = new THREE.Mesh(
+      createCurvedLockGeo(THREE, s.len, s.w, s.t, s.c),
+      s.hl ? mats.hairHighlight : mats.hairBase
+    );
+    lock.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    lock.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
+    hairGroup.add(lock);
+  });
+
+  // === ARMS (slender rounded shoulders, NO wide boxes) ===
+  function buildArm(name, sideSign) {
     const arm = new THREE.Group();
     arm.name = name;
-    arm.position.set(side * 0.265, 0.48, 0);
+    arm.position.set(sideSign * 0.225, 0.445, 0);
 
-    // Beveled Pauldron
-    const pauldron = new THREE.Mesh(pauldronGeo, mats.coatSlate);
-    pauldron.position.set(side * 0.03, 0.03, 0);
-    pauldron.rotation.z = -side * 0.25;
-    arm.add(pauldron);
-
-    const pauldronTrim = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.015, 0.15), mats.cyanGlow);
-    pauldronTrim.position.set(side * 0.035, -0.025, 0);
-    pauldronTrim.rotation.z = -side * 0.25;
-    arm.add(pauldronTrim);
+    // Sleek rounded shoulder pauldron
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), mats.coatMid);
+    shoulder.scale.set(1.05, 0.88, 1.0);
+    arm.add(shoulder);
+    const shoulderTrim = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.008, 6, 12), mats.silver);
+    shoulderTrim.rotation.x = Math.PI * 0.5;
+    shoulderTrim.position.y = -0.025;
+    arm.add(shoulderTrim);
 
     // Upper sleeve
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.054, 0.28, 8), mats.coatDark);
-    upper.position.set(0, -0.14, 0);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.24, 10), mats.coatMain);
+    upper.position.y = -0.14;
     arm.add(upper);
 
-    // Forearm & armored bracer
-    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.048, 0.26, 8), mats.leather);
-    forearm.position.set(0, -0.39, 0.025);
-    forearm.rotation.x = -0.18;
-    arm.add(forearm);
-
-    const bracerRing = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.008, 6, 10), mats.cyanGlow);
-    bracerRing.rotation.x = Math.PI / 2 - 0.18;
-    bracerRing.position.set(0, -0.33, 0.015);
-    arm.add(bracerRing);
+    // Forearm bracer with silver cuff & cyan stripe
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.24, 10), mats.coatMid);
+    lower.position.y = -0.36;
+    arm.add(lower);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.043, 0.04, 10), mats.silver);
+    cuff.position.y = -0.455;
+    arm.add(cuff);
+    const cuffGlow = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 10), mats.cyanGlow);
+    cuffGlow.position.y = -0.425;
+    arm.add(cuffGlow);
 
     // Gloved hand
-    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.085, 0.075), mats.leather);
-    hand.position.set(0, -0.535, 0.052);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), mats.boots);
+    hand.position.y = -0.50;
+    hand.scale.set(0.9, 1.1, 0.95);
     arm.add(hand);
 
     return arm;
   }
 
-  // Right Arm (-X) holds Longsword in WeaponPivot
+  // Right Arm (-X) + WeaponPivot with Anime Longsword (Elucidator/Dark Repulser style)
   const armRight = buildArm('ArmRight', -1);
-  armRight.rotation.set(-0.22, 0, -0.10);
+  armRight.rotation.set(-0.22, 0, -0.12);
   torso.add(armRight);
 
   const weaponPivot = new THREE.Group();
   weaponPivot.name = 'WeaponPivot';
-  weaponPivot.position.set(0, -0.54, 0.06);
-  // Hold sword forward & slightly angled up/outward so tip stays well above y = 0
-  weaponPivot.rotation.set(Math.PI * 0.36, 0, 0.08);
+  weaponPivot.position.set(0, -0.50, 0.02);
+  weaponPivot.rotation.set(Math.PI * 0.38, 0, 0);
   armRight.add(weaponPivot);
 
-  // Longsword (Aincrad Elucidator-inspired)
-  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), mats.silver);
-  pommel.position.set(0, -0.16, 0);
-  weaponPivot.add(pommel);
-
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.020, 0.19, 8), mats.leather);
-  grip.position.set(0, -0.05, 0);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.22, 10), mats.coatUnder);
+  grip.position.y = -0.05;
   weaponPivot.add(grip);
 
-  const crossguard = new THREE.Mesh(createCrossguardGeo(THREE), mats.coatSlate);
-  crossguard.position.set(0, 0.055, 0);
+  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), mats.silver);
+  pommel.position.y = -0.175;
+  weaponPivot.add(pommel);
+
+  const crossguard = new THREE.Mesh(createCrossguardGeo(THREE), mats.silver);
+  crossguard.position.y = 0.065;
   weaponPivot.add(crossguard);
 
-  const guardGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.026, 0), mats.cyanGlow);
-  guardGem.scale.set(0.8, 1.2, 0.9);
-  guardGem.position.set(0, 0.072, 0);
+  const guardGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), mats.cyanGlow);
+  guardGem.position.set(0, 0.088, 0.02);
   weaponPivot.add(guardGem);
 
   const blade = new THREE.Mesh(createSwordBladeGeo(THREE), mats.bladeSteel);
-  blade.position.set(0, 0.085, 0);
+  blade.position.y = 0.08;
   weaponPivot.add(blade);
 
-  const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.62, 0.022), mats.cyanGlow);
-  bladeCore.position.set(0, 0.42, 0);
+  // Luminous cyan energy edge running along the anime blade
+  const bladeCore = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.82, 0.026), mats.cyanGlow);
+  bladeCore.position.y = 0.52;
   weaponPivot.add(bladeCore);
 
-  // Left Arm (+X) with ShieldPivot on forearm
+  // Left Arm (+X) + ShieldPivot sleek forearm guard
   const armLeft = buildArm('ArmLeft', 1);
-  armLeft.rotation.set(-0.14, 0, 0.10);
+  armLeft.rotation.set(-0.14, 0, 0.12);
   torso.add(armLeft);
 
   const shieldPivot = new THREE.Group();
   shieldPivot.name = 'ShieldPivot';
-  shieldPivot.position.set(0.055, -0.40, 0.03);
+  shieldPivot.position.set(0.048, -0.38, 0.025);
   armLeft.add(shieldPivot);
 
-  // Sleek forearm vambrace buckler accent
-  const vambrace = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.18, 0.085), mats.coatSlate);
+  const vambrace = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.19, 0.085), mats.silver);
   shieldPivot.add(vambrace);
-  const vambraceGlow = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.12, 0.016), mats.cyanGlow);
+  const vambraceGlow = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.13, 0.018), mats.cyanGlow);
   shieldPivot.add(vambraceGlow);
 
   root.userData.rig = {
     torso,
     head,
     cape,
-    capeSeg1,
-    capeSeg2,
-    capeSeg3,
+    centerTail,
+    sideTailLeft,
+    sideTailRight,
+    scarfSeg1,
+    scarfSeg2,
     armRight,
     armLeft,
     legRight,
@@ -516,39 +570,48 @@ export function update3D(THREE, root, state) {
   const rig = root.userData.rig || {
     torso: root.getObjectByName('Torso'),
     head: root.getObjectByName('Head'),
-    capeSeg1: root.getObjectByName('CapeSeg1'),
-    capeSeg2: root.getObjectByName('CapeSeg2'),
-    capeSeg3: root.getObjectByName('CapeSeg3'),
+    centerTail: root.getObjectByName('CoatTailCenter'),
+    sideTailLeft: root.getObjectByName('CoatTailLeft'),
+    sideTailRight: root.getObjectByName('CoatTailRight'),
+    scarfSeg1: root.getObjectByName('ScarfSeg1'),
+    scarfSeg2: root.getObjectByName('ScarfSeg2'),
     armRight: root.getObjectByName('ArmRight'),
     armLeft: root.getObjectByName('ArmLeft'),
     weaponPivot: root.getObjectByName('WeaponPivot'),
   };
 
   if (rig.torso) {
-    rig.torso.position.y = 0.88 + Math.sin(phase) * 0.016;
-    rig.torso.rotation.x = Math.sin(phase) * 0.025;
+    rig.torso.position.y = 0.88 + Math.sin(phase) * 0.015;
+    rig.torso.rotation.x = Math.sin(phase) * 0.022;
   }
   if (rig.head) {
-    rig.head.rotation.x = -Math.sin(phase) * 0.03;
+    rig.head.rotation.x = -Math.sin(phase) * 0.025;
     rig.head.rotation.y = Math.sin(phase * 0.5) * 0.04;
   }
-  if (rig.capeSeg1) {
-    rig.capeSeg1.rotation.x = 0.12 + Math.sin(phase) * 0.06;
+  if (rig.centerTail) {
+    rig.centerTail.rotation.x = 0.06 + Math.sin(phase - 0.5) * 0.08;
   }
-  if (rig.capeSeg2) {
-    rig.capeSeg2.rotation.x = 0.08 + Math.sin(phase - 0.85) * 0.09;
+  if (rig.sideTailLeft) {
+    rig.sideTailLeft.rotation.z = 0.12 + Math.sin(phase - 0.3) * 0.05;
   }
-  if (rig.capeSeg3) {
-    rig.capeSeg3.rotation.x = 0.06 + Math.sin(phase - 1.7) * 0.12;
+  if (rig.sideTailRight) {
+    rig.sideTailRight.rotation.z = -0.12 - Math.sin(phase - 0.3) * 0.05;
+  }
+  if (rig.scarfSeg1) {
+    rig.scarfSeg1.rotation.x = 0.14 + Math.sin(phase) * 0.09;
+    rig.scarfSeg1.rotation.z = Math.cos(phase) * 0.06;
+  }
+  if (rig.scarfSeg2) {
+    rig.scarfSeg2.rotation.x = 0.10 + Math.sin(phase - 1.1) * 0.14;
   }
   if (rig.armRight) {
-    rig.armRight.rotation.x = -0.22 + Math.sin(phase) * 0.045;
-    rig.armRight.rotation.z = -0.10 - Math.cos(phase) * 0.02;
+    rig.armRight.rotation.x = -0.22 + Math.sin(phase) * 0.04;
+    rig.armRight.rotation.z = -0.12 - Math.cos(phase) * 0.02;
   }
   if (rig.armLeft) {
     rig.armLeft.rotation.x = -0.14 - Math.sin(phase) * 0.035;
   }
   if (rig.weaponPivot) {
-    rig.weaponPivot.rotation.x = Math.PI * 0.36 + Math.sin(phase - 0.4) * 0.05;
+    rig.weaponPivot.rotation.x = Math.PI * 0.38 + Math.sin(phase - 0.4) * 0.045;
   }
 }
