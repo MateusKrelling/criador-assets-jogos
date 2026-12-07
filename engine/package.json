@@ -1,0 +1,18 @@
+{
+  "name": "@autoasset/engine",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Motor compartilhado determinístico (Canvas 2D, SVG e Three.js) do AutoAsset Studio.",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./contract": "./src/contract.js",
+    "./helpers2d": "./src/helpers2d.js",
+    "./renderer2d": "./src/renderer2d.js",
+    "./rendererSvg": "./src/rendererSvg.js",
+    "./renderer3d": "./src/renderer3d.js"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  }
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AutoAsset Studio — Headless Sandbox</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/examples/jsm/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body style="margin:0;background:transparent;">
+    <script type="module">
+      import * as THREE from 'three';
+      import {
+        validateAsset,
+        createFrameState,
+        render2DFrame,
+        render2DSpritesheet,
+        renderSVGFrame,
+        svgToCanvas,
+        createStudioScene,
+        frameCameraToObject,
+        build3DAsset,
+        getMeshStats,
+        exportGLB,
+        exportOBJ,
+      } from '/engine/src/index.js';
+
+      function arrayBufferToBase64(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      function canvasToPngBase64(canvas) {
+        const dataUrl = canvas.toDataURL('image/png');
+        return dataUrl.slice(dataUrl.indexOf(',') + 1);
+      }
+
+      function canvasToRgbaBase64(canvas) {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return arrayBufferToBase64(imgData.data.buffer);
+      }
+
+      window.__renderAsset = async function renderAsset(assetUrl, sourceName) {
+        const mod = await import(assetUrl);
+        const asset = validateAsset(mod, sourceName);
+        const { meta } = asset;
+
+        const output = {
+          meta,
+          stats: null,
+          files: {},
+          gifFrames: [],
+        };
+
+        if (meta.type === '2d') {
+          const frame0 = render2DFrame(asset, 0);
+          const pngBase64 = canvasToPngBase64(frame0);
+          output.files['thumbnail.png'] = pngBase64;
+          output.files[`${meta.id}.png`] = pngBase64;
+
+          if (meta.animated) {
+            const { canvas: sheetCanvas, metadata } = render2DSpritesheet(asset);
+            output.files[`${meta.id}.spritesheet.png`] = canvasToPngBase64(sheetCanvas);
+            output.files[`${meta.id}.spritesheet.json`] = JSON.stringify(metadata, null, 2);
+
+            const scratch = document.createElement('canvas');
+            scratch.width = meta.width;
+            scratch.height = meta.height;
+            for (let i = 0; i < meta.frames; i++) {
+              render2DFrame(asset, i, scratch);
+              output.gifFrames.push(canvasToRgbaBase64(scratch));
+            }
+          }
+          return output;
+        }
+
+        if (meta.type === 'svg') {
+          const svg0 = renderSVGFrame(asset, 0);
+          output.files[`${meta.id}.svg`] = svg0;
+
+          const canvas0 = await svgToCanvas(svg0, meta.width, meta.height);
+          const pngBase64 = canvasToPngBase64(canvas0);
+          output.files['thumbnail.png'] = pngBase64;
+          output.files[`${meta.id}.png`] = pngBase64;
+
+          if (meta.animated) {
+            const sheetCanvas = document.createElement('canvas');
+            sheetCanvas.width = meta.width * meta.frames;
+            sheetCanvas.height = meta.height;
+            const sheetCtx = sheetCanvas.getContext('2d');
+            const framesMeta = [];
+            const durationMs = Math.round(1000 / Math.max(1, meta.fps));
+
+            for (let i = 0; i < meta.frames; i++) {
+              const svgI = renderSVGFrame(asset, i);
+              const cI = await svgToCanvas(svgI, meta.width, meta.height);
+              sheetCtx.drawImage(cI, i * meta.width, 0);
+              output.gifFrames.push(canvasToRgbaBase64(cI));
+              framesMeta.push({
+                index: i,
+                name: `${meta.id}_${String(i).padStart(3, '0')}`,
+                x: i * meta.width,
+                y: 0,
+                w: meta.width,
+                h: meta.height,
+                durationMs,
+              });
+            }
+
+            output.files[`${meta.id}.spritesheet.png`] = canvasToPngBase64(sheetCanvas);
+            output.files[`${meta.id}.spritesheet.json`] = JSON.stringify(
+              {
+                id: meta.id,
+                name: meta.name,
+                image: `${meta.id}.spritesheet.png`,
+                size: { w: sheetCanvas.width, h: sheetCanvas.height },
+                frameSize: { w: meta.width, h: meta.height },
+                fps: meta.fps,
+                totalFrames: meta.frames,
+                pixelArt: false,
+                frames: framesMeta,
+              },
+              null,
+              2
+            );
+          }
+          return output;
+        }
+
+        if (meta.type === '3d') {
+          const { scene, camera } = createStudioScene({ width: meta.width, height: meta.height });
+          const { root, clips } = build3DAsset(asset);
+          scene.add(root);
+          frameCameraToObject(camera, root);
+
+          output.stats = {
+            ...getMeshStats(root),
+            animations: clips.map((c) => ({ name: c.name, duration: Number(c.duration.toFixed(3)), tracks: c.tracks.length })),
+          };
+
+          const renderer = new THREE.WebGLRenderer({
+            alpha: true,
+            antialias: true,
+            preserveDrawingBuffer: true,
+          });
+          renderer.setSize(meta.width, meta.height, false);
+          renderer.setPixelRatio(1);
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.1;
+
+          // Renderiza thumbnail do frame 0
+          renderer.render(scene, camera);
+          output.files['thumbnail.png'] = canvasToPngBase64(renderer.domElement);
+
+          // Se animado, captura frames para GIF preview (limitado a 256x256 para manter GIF leve)
+          if (meta.animated && typeof asset.update3D === 'function') {
+            const gifSize = Math.min(256, meta.width, meta.height);
+            const readCanvas = document.createElement('canvas');
+            readCanvas.width = gifSize;
+            readCanvas.height = gifSize;
+            const readCtx = readCanvas.getContext('2d');
+
+            for (let i = 0; i < meta.frames; i++) {
+              const st = createFrameState(meta, i);
+              asset.update3D(THREE, root, st);
+              renderer.render(scene, camera);
+              readCtx.clearRect(0, 0, gifSize, gifSize);
+              readCtx.drawImage(renderer.domElement, 0, 0, gifSize, gifSize);
+              output.gifFrames.push(canvasToRgbaBase64(readCanvas));
+            }
+            output.gifSize = gifSize;
+            // Restaura frame 0 antes de exportar
+            asset.update3D(THREE, root, createFrameState(meta, 0));
+          }
+
+          // Exporta GLB (com animações baked) e OBJ
+          const glbBuffer = await exportGLB(root, clips);
+          output.files[`${meta.id}.glb`] = arrayBufferToBase64(glbBuffer);
+          output.files[`${meta.id}.obj`] = exportOBJ(root);
+
+          renderer.dispose();
+          return output;
+        }
+
+        throw new Error(`Tipo de asset não suportado: ${meta.type}`);
+      };
+    </script>
+  </body>
+</html>

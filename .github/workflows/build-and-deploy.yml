@@ -1,0 +1,152 @@
+name: Build & Deploy AutoAsset Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'assets-src/**'
+      - 'engine/**'
+      - 'pipeline/**'
+      - 'web/**'
+      - '.github/workflows/build-and-deploy.yml'
+  pull_request:
+    paths:
+      - 'assets-src/**'
+      - 'engine/**'
+      - 'pipeline/**'
+      - 'web/**'
+  repository_dispatch:
+    types: [generate-asset, rebuild-assets]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: autoasset-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium OS deps (cache hit)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Restore rendered assets cache (SHA-256)
+        uses: actions/cache@v4
+        with:
+          path: .autoasset-cache
+          key: autoasset-render-${{ hashFiles('engine/src/**', 'assets-src/**') }}
+          restore-keys: |
+            autoasset-render-
+
+      - name: Run headless asset pipeline
+        id: pipeline
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npm run validate:assets -- --out-dir dist-assets
+          else
+            npm run build:assets -- --out-dir dist-assets
+          fi
+
+      - name: Comment validation report on Pull Request
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const reportPath = 'dist-assets/build-report.json';
+            if (!fs.existsSync(reportPath)) return;
+            const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+            const { total, rendered, cached, failed } = report.summary;
+            const icon = failed > 0 ? '❌' : '✅';
+            let body = `### ${icon} AutoAsset Studio — Relatório de Validação\n\n`;
+            body += `- **Total:** ${total} | **Renderizados:** ${rendered} | **Cache:** ${cached} | **Erros:** ${failed}\n\n`;
+
+            const errors = report.results.filter(r => r.status === 'error');
+            if (errors.length > 0) {
+              body += `#### Erros encontrados (para autocorreção)\n`;
+              for (const e of errors) {
+                const loc = e.error.line ? ` (linha ${e.error.line}:${e.error.column ?? 0})` : '';
+                body += `- \`${e.file}\`${loc}: \`${e.error.message}\`\n`;
+              }
+            } else {
+              body += `Todos os scripts de \`assets-src/\` foram validados e renderizados com sucesso.`;
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+
+      - name: Fail job if any asset failed
+        if: steps.pipeline.outcome == 'failure'
+        run: exit 1
+
+      - name: Build Web Gallery (GitHub Pages)
+        if: github.event_name != 'pull_request'
+        env:
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: npm run build:web
+
+      - name: Merge rendered assets into Pages artifact
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p _site
+          cp -r web/dist/* _site/
+          cp dist-assets/catalog.json _site/catalog.json
+          cp dist-assets/build-report.json _site/build-report.json
+          cp -r dist-assets/assets _site/assets
+
+      - name: Setup GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,10 @@
+node_modules/
+dist-assets/
+.autoasset-cache/
+_site/
+web/dist/
+web/public/assets/
+web/public/catalog.json
+web/public/build-report.json
+.DS_Store
+*.log

@@ -1,0 +1,16 @@
+{
+  "name": "@autoasset/pipeline",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Pipeline headless com Playwright + SwiftShader WebGL para renderizar assets 2D, SVG e 3D no GitHub Actions.",
+  "scripts": {
+    "build": "node src/build.js",
+    "validate": "node src/build.js --validate-only"
+  },
+  "dependencies": {
+    "@autoasset/engine": "*",
+    "gifenc": "^1.0.3",
+    "jszip": "^3.10.1",
+    "playwright": "^1.49.1"
+  }
+}

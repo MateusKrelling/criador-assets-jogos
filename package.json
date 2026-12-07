@@ -1,0 +1,18 @@
+{
+  "name": "autoasset-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AutoAsset Studio — Plataforma serverless (Git-as-a-Backend) para geração autônoma de assets 2D, SVG e 3D por agentes de IA via código.",
+  "workspaces": [
+    "engine",
+    "pipeline",
+    "web"
+  ],
+  "scripts": {
+    "test:engine": "node --test engine/test/*.test.js",
+    "build:assets": "npm run build --workspace=pipeline",
+    "validate:assets": "npm run validate --workspace=pipeline",
+    "build:web": "npm run build --workspace=web"
+  }
+}
