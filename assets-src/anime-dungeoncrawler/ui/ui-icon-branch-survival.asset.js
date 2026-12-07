@@ -1,0 +1,156 @@
+export const meta = {
+  id: 'ui-icon-branch-survival',
+  name: 'Survival & Exploration Branch Icon',
+  category: 'ui',
+  type: 'svg',
+  width: 48,
+  height: 48,
+  animated: false,
+  tags: ['ui', 'icon', 'skill-tree', 'survival', 'exploration', 'compass', 'crystal', 'emerald', 'vrmmo'],
+  description:
+    'Ícone vetorial de bússola rúnica + cristal esmeralda para o ramo Sobrevivência & Exploração.',
+};
+
+export function renderSVG(state) {
+  const width = state?.width || meta.width;
+  const height = state?.height || meta.height;
+
+  // Deterministic runic degree ticks around the compass bezel
+  const ticks = [];
+  for (let i = 0; i < 12; i++) {
+    const angle = ((i * 30 - 90) * Math.PI) / 180;
+    const isCardinal = i % 3 === 0;
+    const r1 = isCardinal ? 15.2 : 16.5;
+    const r2 = 18.8;
+    const x1 = (24 + r1 * Math.cos(angle)).toFixed(2);
+    const y1 = (24 + r1 * Math.sin(angle)).toFixed(2);
+    const x2 = (24 + r2 * Math.cos(angle)).toFixed(2);
+    const y2 = (24 + r2 * Math.sin(angle)).toFixed(2);
+    ticks.push(
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isCardinal ? '#fde68a' : '#86efac'}" stroke-opacity="${isCardinal ? '0.9' : '0.55'}" stroke-width="${isCardinal ? '1.3' : '0.8'}" stroke-linecap="round" />`
+    );
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="${width}" height="${height}">
+  <defs>
+    <!-- Runic metallic compass ring -->
+    <linearGradient id="ibsu-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0" />
+      <stop offset="48%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#475569" />
+    </linearGradient>
+
+    <!-- Compass dark dial backdrop -->
+    <radialGradient id="ibsu-dial" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#064e3b" stop-opacity="0.55" />
+      <stop offset="65%" stop-color="#0f172a" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#020617" stop-opacity="0.96" />
+    </radialGradient>
+
+    <!-- Emerald crystal bright facet -->
+    <linearGradient id="ibsu-crystal-light" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#dcfce7" />
+      <stop offset="35%" stop-color="#4ade80" />
+      <stop offset="100%" stop-color="#10b981" />
+    </linearGradient>
+
+    <!-- Emerald crystal deep facet -->
+    <linearGradient id="ibsu-crystal-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="60%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#064e3b" />
+    </linearGradient>
+
+    <!-- Emerald glow filter -->
+    <filter id="ibsu-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="1.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer soft emerald aura -->
+  <circle
+    cx="24"
+    cy="24"
+    r="19.5"
+    fill="none"
+    stroke="#34d399"
+    stroke-opacity="0.28"
+    stroke-width="2"
+    filter="url(#ibsu-glow)"
+  />
+
+  <!-- Compass Dial Chassis -->
+  <circle cx="24" cy="24" r="19" fill="url(#ibsu-dial)" stroke="url(#ibsu-ring)" stroke-width="1.6" />
+  <circle cx="24" cy="24" r="15.2" fill="none" stroke="#34d399" stroke-opacity="0.35" stroke-width="0.75" />
+
+  <!-- Runic degree ticks -->
+  <g>
+    ${ticks.join('\n    ')}
+  </g>
+
+  <!-- Intercardinal diagonal compass needles -->
+  <g fill="#94a3b8" fill-opacity="0.85" stroke="#0f172a" stroke-width="0.5">
+    <polygon points="12.8,12.8 21.5,19.8 19.8,21.5" />
+    <polygon points="35.2,12.8 28.2,21.5 26.5,19.8" />
+    <polygon points="35.2,35.2 26.5,28.2 28.2,26.5" />
+    <polygon points="12.8,35.2 19.8,26.5 21.5,28.2" />
+  </g>
+
+  <!-- Cardinal 4-Point Runic Compass Rose -->
+  <g stroke="#0f172a" stroke-width="0.6" stroke-linejoin="round">
+    <!-- North Needle (highlighted gold/emerald) -->
+    <polygon points="24,4.2 26.8,18.2 24,20.5" fill="#fde68a" />
+    <polygon points="24,4.2 21.2,18.2 24,20.5" fill="#f59e0b" />
+    <!-- South Needle -->
+    <polygon points="24,43.8 26.8,29.8 24,27.5" fill="#cbd5e1" />
+    <polygon points="24,43.8 21.2,29.8 24,27.5" fill="#64748b" />
+    <!-- East Needle -->
+    <polygon points="43.8,24 29.8,21.2 27.5,24" fill="#cbd5e1" />
+    <polygon points="43.8,24 29.8,26.8 27.5,24" fill="#64748b" />
+    <!-- West Needle -->
+    <polygon points="4.2,24 18.2,21.2 20.5,24" fill="#cbd5e1" />
+    <polygon points="4.2,24 18.2,26.8 20.5,24" fill="#64748b" />
+  </g>
+
+  <!-- Central Faceted Emerald Survival Crystal -->
+  <g filter="url(#ibsu-glow)">
+    <!-- Crystal dark bezel -->
+    <polygon
+      points="24,13.6 31.2,20.8 29.0,30.2 24,34.4 19.0,30.2 16.8,20.8"
+      fill="#022c22"
+      stroke="#a7f3d0"
+      stroke-width="0.9"
+      stroke-linejoin="round"
+    />
+    <!-- Left bright facet -->
+    <polygon
+      points="24,14.8 18.0,21.0 20.0,29.5 24,33.2"
+      fill="url(#ibsu-crystal-light)"
+    />
+    <!-- Right deep emerald facet -->
+    <polygon
+      points="24,14.8 30.0,21.0 28.0,29.5 24,33.2"
+      fill="url(#ibsu-crystal-dark)"
+    />
+    <!-- Inner crystal table -->
+    <polygon
+      points="24,18.2 27.2,22.0 26.0,27.6 24,29.6 22.0,27.6 20.8,22.0"
+      fill="#4ade80"
+      fill-opacity="0.58"
+      stroke="#dcfce7"
+      stroke-opacity="0.7"
+      stroke-width="0.55"
+    />
+    <!-- Specular glint -->
+    <polygon
+      points="24,15.6 21.2,21.2 24,20.2"
+      fill="#ffffff"
+      fill-opacity="0.82"
+    />
+  </g>
+</svg>`;
+}
