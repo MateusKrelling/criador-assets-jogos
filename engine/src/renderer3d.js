@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { createFrameState } from './contract.js';
+import { create3DHelpers } from './helpers3d.js';
 
 /**
  * Cria uma cena Three.js padrão de estúdio com iluminação balanceada (Hemisphere + Key + Fill + Rim).
@@ -94,7 +95,8 @@ export function build3DAsset(asset) {
   root.name = asset.meta.id;
 
   const initialState = createFrameState(asset.meta, 0);
-  const result = asset.build3D(THREE, root, initialState);
+  const helpers3D = create3DHelpers(THREE);
+  const result = asset.build3D(THREE, root, initialState, helpers3D);
 
   ensureUniqueNodeNames(root);
 

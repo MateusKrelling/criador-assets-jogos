@@ -12,9 +12,13 @@ export {
   clamp,
   sin01,
   easeInOut,
+  createShadedPalette,
   drawPixelMatrix,
   create2DHelpers,
 } from './helpers2d.js';
+
+export { createRig2D } from './rig2d.js';
+export { create3DHelpers } from './helpers3d.js';
 
 export {
   createCanvas,
