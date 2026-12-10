@@ -30,7 +30,7 @@ export function render2D(ctx, helpers, state) {
   const rig = helpers.createRig2D({ x: 128, y: 150 });
 
   rig
-    .addBone(null, {
+    .addBone('root', {
       id: 'torso',
       x: 0,
       y: 0,
