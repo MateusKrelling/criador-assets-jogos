@@ -9,8 +9,8 @@ export const meta = {
   animated: true,
   fps: 16,
   frames: 16,
-  tags: ['bosque-dos-esporos', 'boss', 'spider', 'dont-starve', 'rigged', 'cel-shaded'],
-  description: 'Boss Aranha Ancestral Corrompida em estilo Don\'t Starve ink cel-shading com rigging 2D.',
+  tags: ['bosque-dos-esporos', 'boss', 'spider', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Aranha Ancestral Corrompida: silhueta gigante, 8 pernas pontiagudas, quelíceras venenosas, 8 olhos brilhantes e abdômen com esporos.',
 };
 
 export function render2D(ctx, helpers, state) {
@@ -18,245 +18,208 @@ export function render2D(ctx, helpers, state) {
 
   const a = (state && typeof state.t === 'number' ? state.t : 0) * Math.PI * 2;
   const breathe = Math.sin(a);
-  const breathe2 = Math.cos(a);
   const pulse = 0.5 + 0.5 * Math.sin(a * 2);
 
-  // Paleta Don't Starve + Corrupção fúngica
-  const ink = '#141118';
-  const bodyMid = '#3d1e3f';
-  const abdomenMid = '#351738';
-  const legDark = '#1c0f1e';
-  const legMid = '#301a33';
-  const sporeGlow = '#b54cff';
-  const sporeCore = '#e5a8ff';
-  const eyeWhite = '#f5ecd7';
-  const eyeAmber = '#ffb84d';
-  const fangColor = '#dfd2bc';
-  const fangTip = '#9b3556';
+  const INK = '#141118';
+  const HATCH = 'rgba(18, 15, 20, 0.18)';
+  const BODY_DARK = '#251d29';
+  const BODY_MID = '#3a2d40';
+  const BODY_LIGHT = '#524059';
+  const LEG_DARK = '#1c1620';
+  const LEG_MID = '#2e2433';
+  const SPORE_GLOW = '#b8ff4f';
+  const SPORE_CORE = '#e6ff99';
+  const EYE_GLOW = '#ff2e55';
+  const EYE_CORE = '#ffd1dc';
+  const VENOM = '#92e639';
 
-  // Sombra orgânica no chão
-  helpers.drawSoftShadow(128, 218, 72 + breathe * 4, 18 + breathe * 1.5, 0.36);
+  const drawInk = (pathFn, opts) => helpers.drawInkShape(pathFn, {
+    stroke: INK,
+    lineWidth: 3.2,
+    hatchColor: HATCH,
+    hatchStep: 7,
+    ...opts,
+  });
 
-  const rig = helpers.createRig2D({ x: 128, y: 152 });
+  // Sombra massiva no chão
+  ctx.save();
+  ctx.translate(128, 218);
+  ctx.scale(1 + breathe * 0.04, 1);
+  drawInk((p) => {
+    p.ellipse(0, 0, 96, 20, 0, 0, Math.PI * 2);
+  }, { fill: 'rgba(16, 12, 20, 0.42)', stroke: null, lineWidth: 0, hatch: true });
+  ctx.restore();
 
-  // Helper para desenhar uma pata articulada (fêmur + tíbia)
-  const addLeg = (id, parentId, x, y, zIndex, side, spreadAngle, bendDir) => {
-    rig.addBone(parentId, {
-      id,
-      x,
-      y,
-      zIndex,
-      draw: (c, h) => {
-        const s = side; // -1 esquerda, +1 direita
-        // Fêmur
-        h.drawInkShape((p) => {
-          p.moveTo(0, -4);
-          p.quadraticCurveTo(s * 26, -24 * bendDir, s * 46, -12 * bendDir);
-          p.lineTo(s * 42, -2 * bendDir);
-          p.quadraticCurveTo(s * 22, -12 * bendDir, 0, 5);
-          p.closePath();
-        }, { fill: legMid, stroke: ink, lineWidth: 4.5 });
+  const rig = helpers.createRig2D({
+    id: 'boss-aranha-rig',
+    x: 128,
+    y: 138 + breathe * 5,
+    bones: [
+      // Abdômen traseiro colossal
+      {
+        id: 'abdomen',
+        x: 0,
+        y: -26 + breathe * 3,
+        rot: Math.sin(a - 0.5) * 0.05,
+        z: 1,
+        draw: () => {
+          // Forma principal do abdômen
+          drawInk((p) => {
+            p.moveTo(0, -68);
+            p.bezierCurveTo(58, -72, 74, -18, 52, 22);
+            p.bezierCurveTo(32, 46, -32, 46, -52, 22);
+            p.bezierCurveTo(-74, -18, -58, -72, 0, -68);
+            p.closePath();
+          }, { fill: BODY_MID, lineWidth: 3.6, hatch: true });
 
-        // Tíbia / Garra
-        h.drawInkShape((p) => {
-          p.moveTo(s * 42, -10 * bendDir);
-          p.quadraticCurveTo(s * 62, 10, s * 56, 46);
-          p.lineTo(s * 49, 46);
-          p.quadraticCurveTo(s * 50, 14, s * 38, -2 * bendDir);
-          p.closePath();
-        }, { fill: legDark, stroke: ink, lineWidth: 4 });
+          // Placa quitinosa dorsal
+          drawInk((p) => {
+            p.moveTo(0, -60);
+            p.bezierCurveTo(28, -56, 36, -24, 18, 4);
+            p.bezierCurveTo(6, 16, -6, 16, -18, 4);
+            p.bezierCurveTo(-36, -24, -28, -56, 0, -60);
+            p.closePath();
+          }, { fill: BODY_DARK, lineWidth: 2.4, hatch: true });
 
-        // Junta fúngica brilhante
-        c.save();
-        c.fillStyle = sporeGlow;
-        c.beginPath();
-        c.arc(s * 43, -6 * bendDir, 3.5 + pulse * 1.2, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+          // Pústulas de esporos bioluminescentes
+          const spots = [
+            { x: -34, y: -28, r: 10 + pulse * 1.8 },
+            { x: 32, y: -22, r: 11 + pulse * 1.5 },
+            { x: -20, y: 10, r: 8 + pulse * 1.4 },
+            { x: 24, y: 14, r: 9 + pulse * 1.6 },
+            { x: 0, y: -42, r: 7 + pulse * 1.2 },
+          ];
+          for (const s of spots) {
+            drawInk((p) => {
+              p.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            }, { fill: SPORE_GLOW, lineWidth: 2.4, hatch: false });
+            ctx.save();
+            ctx.fillStyle = SPORE_CORE;
+            ctx.beginPath();
+            ctx.arc(s.x - s.r * 0.25, s.y - s.r * 0.25, s.r * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Espinhos dorsais
+          drawInk((p) => {
+            p.moveTo(-18, -58); p.lineTo(-28, -76); p.lineTo(-8, -62);
+            p.moveTo(18, -58); p.lineTo(28, -76); p.lineTo(8, -62);
+          }, { fill: LEG_DARK, lineWidth: 2.6, hatch: false });
+        },
       },
-    });
-  };
 
-  rig
-    .addBone('root', { id: 'thorax', x: 0, y: 0, zIndex: 2 })
-    // Abdômen traseiro grande
-    .addBone('thorax', {
-      id: 'abdomen',
-      x: 0,
-      y: -28,
-      zIndex: 0,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-42, 12);
-          p.quadraticCurveTo(-54, -18, -34, -48);
-          p.quadraticCurveTo(0, -68, 34, -48);
-          p.quadraticCurveTo(54, -18, 42, 12);
-          p.quadraticCurveTo(0, 28, -42, 12);
-          p.closePath();
-        }, { fill: abdomenMid, stroke: ink, lineWidth: 5 });
+      // 4 Pernas Esquerdas + 4 Pernas Direitas (longas, articuladas e pontiagudas)
+      ...[0, 1, 2, 3].flatMap((idx) => {
+        const sideConfigs = [-1, 1];
+        return sideConfigs.map((side) => {
+          const phase = a + idx * 1.1 + (side > 0 ? Math.PI * 0.5 : 0);
+          const lift = Math.sin(phase) * 0.14;
+          const baseAngles = [-0.65, -0.22, 0.22, 0.62];
+          const yOffsets = [-12, -2, 8, 18];
+          const xOffsets = [22, 26, 24, 18];
+          const len1 = [54, 62, 60, 52][idx];
+          const len2 = [68, 76, 72, 64][idx];
 
-        // Listras/rachaduras de corrupção no abdômen
-        c.save();
-        c.strokeStyle = ink;
-        c.lineWidth = 2.8;
-        c.lineCap = 'round';
-        c.beginPath();
-        c.moveTo(-26, -34);
-        c.quadraticCurveTo(-12, -20, -20, -4);
-        c.moveTo(26, -34);
-        c.quadraticCurveTo(12, -20, 20, -4);
-        c.moveTo(0, -56);
-        c.lineTo(0, -26);
-        c.stroke();
+          return {
+            id: `leg-${side > 0 ? 'r' : 'l'}-${idx}`,
+            x: side * xOffsets[idx],
+            y: yOffsets[idx],
+            rot: side * baseAngles[idx] + lift * side,
+            z: idx < 2 ? 0 : 2,
+            draw: () => {
+              // Fêmur
+              drawInk((p) => {
+                p.moveTo(0, -6);
+                p.lineTo(side * len1, -26);
+                p.lineTo(side * (len1 + 4), -16);
+                p.lineTo(0, 6);
+                p.closePath();
+              }, { fill: LEG_MID, lineWidth: 3, hatch: true });
 
-        // Esporos corrompidos brilhantes
-        const spots = [
-          { x: -18, y: -32, r: 6 },
-          { x: 20, y: -28, r: 5 },
-          { x: 0, y: -44, r: 7 },
-          { x: -10, y: -12, r: 4 },
-          { x: 14, y: -10, r: 4.5 },
-        ];
-        for (const sp of spots) {
-          c.fillStyle = sporeGlow;
-          c.beginPath();
-          c.arc(sp.x, sp.y, sp.r + pulse * 1.4, 0, Math.PI * 2);
-          c.fill();
+              // Joelho espinhoso
+              drawInk((p) => {
+                p.moveTo(side * (len1 - 4), -22);
+                p.lineTo(side * (len1 + 10), -36);
+                p.lineTo(side * (len1 + 6), -18);
+                p.closePath();
+              }, { fill: LEG_DARK, lineWidth: 2.4, hatch: false });
 
-          c.fillStyle = sporeCore;
-          c.beginPath();
-          c.arc(sp.x - 1, sp.y - 1, (sp.r + pulse) * 0.48, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.restore();
+              // Tíbia / tarso pontiagudo
+              drawInk((p) => {
+                p.moveTo(side * len1, -24);
+                p.lineTo(side * (len1 + 26), len2 - 18);
+                p.lineTo(side * (len1 + 14), len2 - 14);
+                p.lineTo(side * (len1 - 4), -16);
+                p.closePath();
+              }, { fill: LEG_DARK, lineWidth: 3, hatch: true });
+            },
+          };
+        });
+      }),
+
+      // Cefalotórax + Quelíceras + 8 Olhos
+      {
+        id: 'head',
+        x: 0,
+        y: 12 + breathe * 2,
+        rot: Math.sin(a + 0.4) * 0.04,
+        z: 3,
+        draw: () => {
+          // Carapaça frontal
+          drawInk((p) => {
+            p.moveTo(0, -24);
+            p.bezierCurveTo(34, -22, 38, 12, 22, 26);
+            p.lineTo(0, 32);
+            p.lineTo(-22, 26);
+            p.bezierCurveTo(-38, 12, -34, -22, 0, -24);
+            p.closePath();
+          }, { fill: BODY_LIGHT, lineWidth: 3.4, hatch: true });
+
+          // Quelíceras / Presas gigantes
+          const fangSpread = Math.sin(a * 2) * 3;
+          [-1, 1].forEach((side) => {
+            drawInk((p) => {
+              p.moveTo(side * 10, 20);
+              p.bezierCurveTo(side * (26 + fangSpread), 26, side * (24 + fangSpread), 50, side * (8 + fangSpread * 0.5), 58);
+              p.bezierCurveTo(side * (14 + fangSpread * 0.5), 44, side * 12, 34, side * 4, 26);
+              p.closePath();
+            }, { fill: LEG_DARK, lineWidth: 3, hatch: false });
+
+            // Gota de veneno na ponta da presa
+            ctx.save();
+            ctx.fillStyle = VENOM;
+            ctx.beginPath();
+            ctx.arc(side * (9 + fangSpread * 0.5), 59, 3.2 + pulse * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // 8 Olhos sinistros brilhantes
+          const eyes = [
+            { x: -10, y: 8, r: 5.2 },
+            { x: 10, y: 8, r: 5.2 },
+            { x: -20, y: 2, r: 3.8 },
+            { x: 20, y: 2, r: 3.8 },
+            { x: -14, y: -4, r: 3.0 },
+            { x: 14, y: -4, r: 3.0 },
+            { x: -5, y: -2, r: 2.6 },
+            { x: 5, y: -2, r: 2.6 },
+          ];
+          for (const e of eyes) {
+            drawInk((p) => {
+              p.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+            }, { fill: EYE_GLOW, lineWidth: 2, hatch: false });
+            ctx.save();
+            ctx.fillStyle = EYE_CORE;
+            ctx.beginPath();
+            ctx.arc(e.x - e.r * 0.25, e.y - e.r * 0.25, e.r * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        },
       },
-    })
-    // Cefalotórax (cabeça/tronco frontal)
-    .addBone('thorax', {
-      id: 'head',
-      x: 0,
-      y: 12,
-      zIndex: 3,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-28, -10);
-          p.quadraticCurveTo(-34, 14, -18, 26);
-          p.quadraticCurveTo(0, 32, 18, 26);
-          p.quadraticCurveTo(34, 14, 28, -10);
-          p.quadraticCurveTo(0, -22, -28, -10);
-          p.closePath();
-        }, { fill: bodyMid, stroke: ink, lineWidth: 5 });
-
-        // Olhos múltiplos estilo aranha
-        const eyes = [
-          { x: -10, y: 8, r: 5.5, color: eyeAmber },
-          { x: 10, y: 8, r: 5.5, color: eyeAmber },
-          { x: -19, y: 2, r: 3.5, color: eyeWhite },
-          { x: 19, y: 2, r: 3.5, color: eyeWhite },
-          { x: -6, y: -2, r: 2.8, color: eyeWhite },
-          { x: 6, y: -2, r: 2.8, color: eyeWhite },
-        ];
-        c.save();
-        for (const eye of eyes) {
-          c.fillStyle = ink;
-          c.beginPath();
-          c.arc(eye.x, eye.y, eye.r + 1.8, 0, Math.PI * 2);
-          c.fill();
-
-          c.fillStyle = eye.color;
-          c.beginPath();
-          c.arc(eye.x, eye.y, eye.r, 0, Math.PI * 2);
-          c.fill();
-
-          c.fillStyle = '#ffffff';
-          c.beginPath();
-          c.arc(eye.x - eye.r * 0.3, eye.y - eye.r * 0.3, eye.r * 0.32, 0, Math.PI * 2);
-          c.fill();
-        }
-        c.restore();
-      },
-    })
-    // Quelícera esquerda
-    .addBone('head', {
-      id: 'fangLeft',
-      x: -12,
-      y: 22,
-      zIndex: 4,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-5, -2);
-          p.quadraticCurveTo(-12, 14, -2, 24);
-          p.quadraticCurveTo(3, 14, 4, -2);
-          p.closePath();
-        }, { fill: fangColor, stroke: ink, lineWidth: 3.5 });
-        c.save();
-        c.fillStyle = fangTip;
-        c.beginPath();
-        c.arc(-2, 20, 2.5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-      },
-    })
-    // Quelícera direita
-    .addBone('head', {
-      id: 'fangRight',
-      x: 12,
-      y: 22,
-      zIndex: 4,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-4, -2);
-          p.quadraticCurveTo(-3, 14, 2, 24);
-          p.quadraticCurveTo(12, 14, 5, -2);
-          p.closePath();
-        }, { fill: fangColor, stroke: ink, lineWidth: 3.5 });
-        c.save();
-        c.fillStyle = fangTip;
-        c.beginPath();
-        c.arc(2, 20, 2.5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
-      },
-    });
-
-  // 8 Patas articuladas (4 de cada lado)
-  addLeg('legL1', 'thorax', -24, 6, 1, -1, 0, 1.1);
-  addLeg('legL2', 'thorax', -26, -2, 0, -1, 0, 1.3);
-  addLeg('legL3', 'thorax', -24, -10, -1, -1, 0, 1.45);
-  addLeg('legL4', 'thorax', -20, -18, -2, -1, 0, 1.55);
-
-  addLeg('legR1', 'thorax', 24, 6, 1, 1, 0, 1.1);
-  addLeg('legR2', 'thorax', 26, -2, 0, 1, 0, 1.3);
-  addLeg('legR3', 'thorax', 24, -10, -1, 1, 0, 1.45);
-  addLeg('legR4', 'thorax', 20, -18, -2, 1, 0, 1.55);
-
-  rig.setPose({
-    thorax: {
-      y: breathe * 3.5,
-      rotation: breathe * 0.025,
-      scaleX: 1 + breathe * 0.025,
-      scaleY: 1 - breathe * 0.03,
-    },
-    abdomen: {
-      y: breathe2 * 2.5,
-      rotation: Math.sin(a - 0.5) * 0.05,
-      scaleX: 1 + breathe2 * 0.04,
-      scaleY: 1 - breathe2 * 0.035,
-    },
-    head: {
-      y: breathe * 1.5,
-      rotation: -breathe * 0.03,
-    },
-    fangLeft: { rotation: 0.08 + Math.sin(a * 2) * 0.08 },
-    fangRight: { rotation: -0.08 - Math.sin(a * 2) * 0.08 },
-    legL1: { rotation: -0.15 + Math.sin(a) * 0.08 },
-    legL2: { rotation: 0.02 + Math.sin(a + 1.0) * 0.07 },
-    legL3: { rotation: 0.18 + Math.sin(a + 2.0) * 0.07 },
-    legL4: { rotation: 0.34 + Math.sin(a + 3.0) * 0.06 },
-    legR1: { rotation: 0.15 - Math.sin(a + 0.5) * 0.08 },
-    legR2: { rotation: -0.02 - Math.sin(a + 1.5) * 0.07 },
-    legR3: { rotation: -0.18 - Math.sin(a + 2.5) * 0.07 },
-    legR4: { rotation: -0.34 - Math.sin(a + 3.5) * 0.06 },
+    ],
   });
 
   rig.render(ctx, helpers, state);
