@@ -190,5 +190,5 @@ export function render2D(ctx, helpers, state) {
   rig.setPose('armFront', { rotation: 0.1 + staffSway * 0.06 });
   rig.setPose('staff', { rotation: -0.06 + staffSway * 0.05 });
 
-  rig.render();
+  rig.render(ctx, helpers, state);
 }
