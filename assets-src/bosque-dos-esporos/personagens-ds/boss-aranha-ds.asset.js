@@ -1,6 +1,7 @@
 export const meta = {
   id: 'boss-aranha-ds',
   name: 'Aranha Ancestral Corrompida',
+  type: '2d',
   width: 256,
   height: 256,
   animated: true,
