@@ -105,15 +105,7 @@ export function render2D(ctx, helpers, state) {
       zIndex: 4,
       draw: (c, h) => {
         // Brilho suave da lanterna
-        ctx.save();
-        const grad = ctx.createRadialGradient(0, 22, 3, 0, 22, 28);
-        grad.addColorStop(0, 'rgba(255, 224, 130, 0.55)');
-        grad.addColorStop(1, 'rgba(255, 224, 130, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(0, 22, 28, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        h.drawInkShape((p) => { p.arc(0, 22, 24, 0, Math.PI * 2); }, { fill: "rgba(255, 224, 130, 0.28)", stroke: "transparent", lineWidth: 0 });
 
         // Alça e corpo da lanterna
         h.drawInkShape((p) => {
@@ -141,22 +133,12 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#f0cbb0', stroke: '#141118', lineWidth: 5 });
 
         // Bochechas rosadas
-        ctx.save();
-        ctx.fillStyle = 'rgba(224, 122, 114, 0.45)';
-        ctx.beginPath();
-        ctx.ellipse(-11, -3, 4, 2.5, 0, 0, Math.PI * 2);
-        ctx.ellipse(11, -3, 4, 2.5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        h.drawInkShape((p) => { p.ellipse(-11, -3, 4, 2.5, 0, 0, Math.PI * 2); }, { fill: "rgba(224, 122, 114, 0.45)", stroke: "transparent", lineWidth: 0 });
+        h.drawInkShape((p) => { p.ellipse(11, -3, 4, 2.5, 0, 0, Math.PI * 2); }, { fill: "rgba(224, 122, 114, 0.45)", stroke: "transparent", lineWidth: 0 });
 
         // Olhos
-        ctx.save();
-        ctx.fillStyle = '#141118';
-        ctx.beginPath();
-        ctx.ellipse(-7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
-        ctx.ellipse(7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        h.drawInkShape((p) => { p.ellipse(-7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
+        h.drawInkShape((p) => { p.ellipse(7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
 
         // Chapéu azul-esverdeado com pintas claras
         h.drawInkShape((p) => {
