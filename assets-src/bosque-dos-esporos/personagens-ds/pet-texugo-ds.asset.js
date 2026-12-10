@@ -88,24 +88,24 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#ede8dc', stroke: '#141118', lineWidth: 3 });
 
         // Olhos
-        c.save();
-        c.translate(6, -4);
-        c.scale(1, blink);
-        c.fillStyle = '#141118';
-        c.beginPath();
-        c.arc(0, 0, 3.8, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#ffffff';
-        c.beginPath();
-        c.arc(1, -1, 1.3, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        ctx.save();
+        ctx.translate(6, -4);
+        ctx.scale(1, blink);
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(1, -1, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // Narizinho
-        c.fillStyle = '#141118';
-        c.beginPath();
-        c.ellipse(18, 2, 4, 3, 0, 0, Math.PI * 2);
-        c.fill();
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.ellipse(18, 2, 4, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
       },
     })
     .addBone('head', {
