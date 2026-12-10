@@ -179,10 +179,10 @@ export function render2D(ctx, helpers, state) {
         drawHatch(c, bodyShape, -28, -18, 26, 20, 6, false);
       },
     })
-    .addBone('body', {
+    .addBone('torso', {
       id: 'head',
       x: 14,
-      y: -18,
+      y: -14,
       zIndex: 4,
       draw: (c) => {
         const headShape = (p) => {
@@ -209,9 +209,16 @@ export function render2D(ctx, helpers, state) {
     });
 
   rig.setPose({
-    body: { y: -22 + breath * 1.4 },
-    tail: { rot: -0.08 + follow * 0.16 },
-    head: { rot: -0.02 + follow * 0.04, y: -18 + follow * 1.0 },
+    body: {
+      y: -22 + breath * 3.2,
+      scaleY: 1 + breath * 0.05,
+      scaleX: 1 - breath * 0.03,
+    },
+    torso: { rot: breath * 0.04 },
+    tail: { rot: follow * 0.3 },
+    legBack: { rot: follow * 0.12 },
+    legFront: { rot: -follow * 0.12 },
+    head: { rot: -0.02 + follow * 0.09, y: -14 + follow * 1.5 },
   });
 
   rig.render(ctx, helpers, state);
