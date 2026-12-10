@@ -88,10 +88,7 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#ede8dc', stroke: '#141118', lineWidth: 3 });
 
         // Olhos
-        ctx.save();
-        ctx.translate(6, -4);
-        ctx.scale(1, blink);
-        ctx.fillStyle = '#141118';
+                                ctx.fillStyle = '#141118';
         ctx.beginPath();
         ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
         ctx.fill();
@@ -99,8 +96,7 @@ export function render2D(ctx, helpers, state) {
         ctx.beginPath();
         ctx.arc(1, -1, 1.3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
-
+        
         // Narizinho
         ctx.fillStyle = '#141118';
         ctx.beginPath();
