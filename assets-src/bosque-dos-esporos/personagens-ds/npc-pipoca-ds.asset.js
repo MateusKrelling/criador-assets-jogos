@@ -110,23 +110,11 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#ecc198', stroke: '#141118', lineWidth: 5 });
 
         // Olhos expressivos
-        ctx.save();
-        ctx.fillStyle = '#141118';
-        ctx.beginPath();
-        ctx.ellipse(-8, -8, 3, 3.8 * blink, 0, 0, Math.PI * 2);
-        ctx.ellipse(8, -8, 3, 3.8 * blink, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        h.drawInkShape((p) => { p.ellipse(-8, -8, 3, 3.8 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
+        h.drawInkShape((p) => { p.ellipse(8, -8, 3, 3.8 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
 
         // Sorriso animado
-        ctx.save();
-        ctx.strokeStyle = '#141118';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(0, -2, 6, 0.15 * Math.PI, 0.85 * Math.PI);
-        ctx.stroke();
-        ctx.restore();
+        h.drawInkShape((p) => { p.arc(0, -2, 6, 0.15 * Math.PI, 0.85 * Math.PI); }, { fill: "transparent", stroke: "#141118", lineWidth: 3 });
 
         // Chapéu verde de agricultor
         h.drawInkShape((p) => {
