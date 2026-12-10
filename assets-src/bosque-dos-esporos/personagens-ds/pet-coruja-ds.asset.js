@@ -138,5 +138,5 @@ export function render2D(ctx, helpers, state) {
       },
     });
 
-  rig.render();
+  rig.render(ctx, helpers, state);
 }
