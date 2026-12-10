@@ -1,4 +1,4 @@
-export default {
+export const meta = {
   id: 'boss-aranha-ds',
   name: 'Aranha Ancestral Corrompida',
   width: 256,
@@ -7,7 +7,9 @@ export default {
   frames: 16,
   fps: 16,
   pixelArt: false,
-  render(ctx, helpers, state) {
+};
+
+export function render(ctx, helpers, state) {
     const t = state && typeof state.progress === 'number'
       ? state.progress * Math.PI * 2
       : ((state && state.frame ? state.frame : 0) / 16) * Math.PI * 2;
@@ -311,5 +313,4 @@ export default {
     });
 
     rig.render(ctx, helpers, state);
-  },
-};
+}
