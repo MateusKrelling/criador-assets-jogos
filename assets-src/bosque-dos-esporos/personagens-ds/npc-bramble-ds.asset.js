@@ -134,13 +134,13 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#f2f0ea', stroke: '#141118', lineWidth: 2.5 });
 
         // Olhos
-        c.save();
-        c.fillStyle = '#141118';
-        c.beginPath();
-        c.ellipse(-8, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
-        c.ellipse(8, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        ctx.save();
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.ellipse(-8, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
+        ctx.ellipse(8, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // Nariz redondo
         h.drawInkShape((p) => {
