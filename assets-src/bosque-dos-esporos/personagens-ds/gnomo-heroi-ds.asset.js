@@ -390,3 +390,4 @@ export function render2D(ctx, helpers, state) {
 
   rig.render(ctx, helpers, state);
 }
+
