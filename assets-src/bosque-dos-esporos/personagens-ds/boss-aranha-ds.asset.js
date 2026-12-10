@@ -15,211 +15,204 @@ export const meta = {
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-
   const a = (state && typeof state.t === 'number' ? state.t : 0) * Math.PI * 2;
-  const breathe = Math.sin(a);
+  const breath = Math.sin(a);
+  const follow = Math.sin(a - 0.65);
   const pulse = 0.5 + 0.5 * Math.sin(a * 2);
 
   const INK = '#141118';
-  const HATCH = 'rgba(18, 15, 20, 0.18)';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
+
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const w = x1 - x0;
+    const h = y1 - y0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
+    }
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 3.0) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
   const BODY_DARK = '#251d29';
   const BODY_MID = '#3a2d40';
   const BODY_LIGHT = '#524059';
   const LEG_DARK = '#1c1620';
-  const LEG_MID = '#2e2433';
   const SPORE_GLOW = '#b8ff4f';
   const SPORE_CORE = '#e6ff99';
   const EYE_GLOW = '#ff2e55';
   const EYE_CORE = '#ffd1dc';
   const VENOM = '#92e639';
 
-  const drawInk = (pathFn, opts) => helpers.drawInkShape(pathFn, {
-    stroke: INK,
-    lineWidth: 3.2,
-    hatchColor: HATCH,
-    hatchStep: 7,
-    ...opts,
-  });
-
   // Sombra massiva no chão
   ctx.save();
-  ctx.translate(128, 218);
-  ctx.scale(1 + breathe * 0.04, 1);
-  drawInk((p) => {
-    p.ellipse(0, 0, 96, 20, 0, 0, Math.PI * 2);
-  }, { fill: 'rgba(16, 12, 20, 0.42)', stroke: null, lineWidth: 0, hatch: true });
+  ctx.translate(128, 224);
+  ctx.scale(1 - breath * 0.04, 1);
+  inkPath(ctx, (c) => {
+    c.ellipse(0, 0, 94, 18, 0, 0, Math.PI * 2);
+  }, 'rgba(20, 17, 24, 0.34)', null, 0);
+  drawHatch(ctx, (c) => {
+    c.ellipse(0, 0, 92, 16, 0, 0, Math.PI * 2);
+  }, -94, -18, 94, 18, 6, false);
   ctx.restore();
 
-  const rig = helpers.createRig2D({
-    id: 'boss-aranha-rig',
-    x: 128,
-    y: 138 + breathe * 5,
-    bones: [
-      // Abdômen traseiro colossal
-      {
-        id: 'abdomen',
-        x: 0,
-        y: -26 + breathe * 3,
-        rot: Math.sin(a - 0.5) * 0.05,
-        z: 1,
-        draw: () => {
-          // Forma principal do abdômen
-          drawInk((p) => {
-            p.moveTo(0, -68);
-            p.bezierCurveTo(58, -72, 74, -18, 52, 22);
-            p.bezierCurveTo(32, 46, -32, 46, -52, 22);
-            p.bezierCurveTo(-74, -18, -58, -72, 0, -68);
-            p.closePath();
-          }, { fill: BODY_MID, lineWidth: 3.6, hatch: true });
+  function drawSpiderLeg(c, side, spreadX, liftY, len1, len2) {
+    const s = side; // -1 left, 1 right
+    inkPath(c, (p) => {
+      p.moveTo(0, 0);
+      p.lineTo(s * spreadX * 0.55, -len1);
+      p.lineTo(s * spreadX, liftY);
+      p.lineTo(s * (spreadX - 6), liftY + 4);
+      p.lineTo(s * spreadX * 0.52, -len1 + 10);
+      p.lineTo(0, 8);
+      p.closePath();
+    }, LEG_DARK, INK, 2.8);
+    inkPath(c, (p) => {
+      p.moveTo(s * spreadX, liftY);
+      p.lineTo(s * (spreadX + 8), liftY + len2);
+      p.lineTo(s * (spreadX - 2), liftY + len2 * 0.85);
+      p.closePath();
+    }, BODY_DARK, INK, 2.6);
+  }
 
-          // Placa quitinosa dorsal
-          drawInk((p) => {
-            p.moveTo(0, -60);
-            p.bezierCurveTo(28, -56, 36, -24, 18, 4);
-            p.bezierCurveTo(6, 16, -6, 16, -18, 4);
-            p.bezierCurveTo(-36, -24, -28, -56, 0, -60);
-            p.closePath();
-          }, { fill: BODY_DARK, lineWidth: 2.4, hatch: true });
+  const rig = helpers.createRig2D({ x: 128, y: 175 });
 
-          // Pústulas de esporos bioluminescentes
-          const spots = [
-            { x: -34, y: -28, r: 10 + pulse * 1.8 },
-            { x: 32, y: -22, r: 11 + pulse * 1.5 },
-            { x: -20, y: 10, r: 8 + pulse * 1.4 },
-            { x: 24, y: 14, r: 9 + pulse * 1.6 },
-            { x: 0, y: -42, r: 7 + pulse * 1.2 },
-          ];
-          for (const s of spots) {
-            drawInk((p) => {
-              p.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            }, { fill: SPORE_GLOW, lineWidth: 2.4, hatch: false });
-            ctx.save();
-            ctx.fillStyle = SPORE_CORE;
-            ctx.beginPath();
-            ctx.arc(s.x - s.r * 0.25, s.y - s.r * 0.25, s.r * 0.4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          // Espinhos dorsais
-          drawInk((p) => {
-            p.moveTo(-18, -58); p.lineTo(-28, -76); p.lineTo(-8, -62);
-            p.moveTo(18, -58); p.lineTo(28, -76); p.lineTo(8, -62);
-          }, { fill: LEG_DARK, lineWidth: 2.6, hatch: false });
-        },
+  rig
+    .addBone('root', {
+      id: 'body',
+      x: 0,
+      y: -36,
+      zIndex: 2,
+      draw: (c) => {
+        const bodyShape = (p) => {
+          p.moveTo(-26, -12);
+          p.bezierCurveTo(-32, 10, -20, 26, 0, 28);
+          p.bezierCurveTo(20, 26, 32, 10, 26, -12);
+          p.bezierCurveTo(16, -24, -16, -24, -26, -12);
+          p.closePath();
+        };
+        inkPath(c, bodyShape, BODY_DARK, INK, 3.4);
+        drawHatch(c, bodyShape, -32, -24, 32, 28, 6, true);
       },
+    })
+    .addBone('body', {
+      id: 'abdomen',
+      x: 0,
+      y: -26,
+      zIndex: -1,
+      draw: (c) => {
+        const abdShape = (p) => {
+          p.moveTo(0, -68);
+          p.bezierCurveTo(58, -72, 74, -18, 52, 22);
+          p.bezierCurveTo(32, 46, -32, 46, -52, 22);
+          p.bezierCurveTo(-74, -18, -58, -72, 0, -68);
+          p.closePath();
+        };
+        inkPath(c, abdShape, BODY_MID, INK, 3.6);
+        drawHatch(c, abdShape, -74, -72, 74, 46, 7, true);
 
-      // 4 Pernas Esquerdas + 4 Pernas Direitas (longas, articuladas e pontiagudas)
-      ...[0, 1, 2, 3].flatMap((idx) => {
-        const sideConfigs = [-1, 1];
-        return sideConfigs.map((side) => {
-          const phase = a + idx * 1.1 + (side > 0 ? Math.PI * 0.5 : 0);
-          const lift = Math.sin(phase) * 0.14;
-          const baseAngles = [-0.65, -0.22, 0.22, 0.62];
-          const yOffsets = [-12, -2, 8, 18];
-          const xOffsets = [22, 26, 24, 18];
-          const len1 = [54, 62, 60, 52][idx];
-          const len2 = [68, 76, 72, 64][idx];
+        // Placa quitinosa dorsal
+        inkPath(c, (p) => {
+          p.moveTo(0, -60);
+          p.bezierCurveTo(28, -56, 36, -24, 18, 4);
+          p.bezierCurveTo(6, 16, -6, 16, -18, 4);
+          p.bezierCurveTo(-36, -24, -28, -56, 0, -60);
+          p.closePath();
+        }, BODY_LIGHT, INK, 2.6);
 
-          return {
-            id: `leg-${side > 0 ? 'r' : 'l'}-${idx}`,
-            x: side * xOffsets[idx],
-            y: yOffsets[idx],
-            rot: side * baseAngles[idx] + lift * side,
-            z: idx < 2 ? 0 : 2,
-            draw: () => {
-              // Fêmur
-              drawInk((p) => {
-                p.moveTo(0, -6);
-                p.lineTo(side * len1, -26);
-                p.lineTo(side * (len1 + 4), -16);
-                p.lineTo(0, 6);
-                p.closePath();
-              }, { fill: LEG_MID, lineWidth: 3, hatch: true });
-
-              // Joelho espinhoso
-              drawInk((p) => {
-                p.moveTo(side * (len1 - 4), -22);
-                p.lineTo(side * (len1 + 10), -36);
-                p.lineTo(side * (len1 + 6), -18);
-                p.closePath();
-              }, { fill: LEG_DARK, lineWidth: 2.4, hatch: false });
-
-              // Tíbia / tarso pontiagudo
-              drawInk((p) => {
-                p.moveTo(side * len1, -24);
-                p.lineTo(side * (len1 + 26), len2 - 18);
-                p.lineTo(side * (len1 + 14), len2 - 14);
-                p.lineTo(side * (len1 - 4), -16);
-                p.closePath();
-              }, { fill: LEG_DARK, lineWidth: 3, hatch: true });
-            },
-          };
-        });
-      }),
-
-      // Cefalotórax + Quelíceras + 8 Olhos
-      {
-        id: 'head',
-        x: 0,
-        y: 12 + breathe * 2,
-        rot: Math.sin(a + 0.4) * 0.04,
-        z: 3,
-        draw: () => {
-          // Carapaça frontal
-          drawInk((p) => {
-            p.moveTo(0, -24);
-            p.bezierCurveTo(34, -22, 38, 12, 22, 26);
-            p.lineTo(0, 32);
-            p.lineTo(-22, 26);
-            p.bezierCurveTo(-38, 12, -34, -22, 0, -24);
-            p.closePath();
-          }, { fill: BODY_LIGHT, lineWidth: 3.4, hatch: true });
-
-          // Quelíceras / Presas gigantes
-          const fangSpread = Math.sin(a * 2) * 3;
-          [-1, 1].forEach((side) => {
-            drawInk((p) => {
-              p.moveTo(side * 10, 20);
-              p.bezierCurveTo(side * (26 + fangSpread), 26, side * (24 + fangSpread), 50, side * (8 + fangSpread * 0.5), 58);
-              p.bezierCurveTo(side * (14 + fangSpread * 0.5), 44, side * 12, 34, side * 4, 26);
-              p.closePath();
-            }, { fill: LEG_DARK, lineWidth: 3, hatch: false });
-
-            // Gota de veneno na ponta da presa
-            ctx.save();
-            ctx.fillStyle = VENOM;
-            ctx.beginPath();
-            ctx.arc(side * (9 + fangSpread * 0.5), 59, 3.2 + pulse * 1.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          });
-
-          // 8 Olhos sinistros brilhantes
-          const eyes = [
-            { x: -10, y: 8, r: 5.2 },
-            { x: 10, y: 8, r: 5.2 },
-            { x: -20, y: 2, r: 3.8 },
-            { x: 20, y: 2, r: 3.8 },
-            { x: -14, y: -4, r: 3.0 },
-            { x: 14, y: -4, r: 3.0 },
-            { x: -5, y: -2, r: 2.6 },
-            { x: 5, y: -2, r: 2.6 },
-          ];
-          for (const e of eyes) {
-            drawInk((p) => {
-              p.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-            }, { fill: EYE_GLOW, lineWidth: 2, hatch: false });
-            ctx.save();
-            ctx.fillStyle = EYE_CORE;
-            ctx.beginPath();
-            ctx.arc(e.x - e.r * 0.25, e.y - e.r * 0.25, e.r * 0.35, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-        },
+        // Bolhas de esporos bioluminescentes
+        const spots = [[-28, -32, 11], [26, -26, 13], [-18, -6, 9], [22, 4, 10], [0, -42, 12]];
+        for (const [sx, sy, sr] of spots) {
+          inkPath(c, (p) => { p.arc(sx, sy, sr + pulse * 1.5, 0, Math.PI * 2); }, SPORE_GLOW, INK, 2.2);
+          inkPath(c, (p) => { p.arc(sx - 2, sy - 2, sr * 0.45, 0, Math.PI * 2); }, SPORE_CORE, null, 0);
+        }
       },
-    ],
+    })
+    .addBone('body', { id: 'legBL', x: -20, y: -6, zIndex: -2, draw: (c) => drawSpiderLeg(c, -1, 78, 12, 42, 46) })
+    .addBone('body', { id: 'legBR', x: 20, y: -6, zIndex: -2, draw: (c) => drawSpiderLeg(c, 1, 78, 12, 42, 46) })
+    .addBone('body', { id: 'legML', x: -24, y: 2, zIndex: 0, draw: (c) => drawSpiderLeg(c, -1, 86, 22, 36, 48) })
+    .addBone('body', { id: 'legMR', x: 24, y: 2, zIndex: 0, draw: (c) => drawSpiderLeg(c, 1, 86, 22, 36, 48) })
+    .addBone('body', { id: 'legFL', x: -22, y: 12, zIndex: 3, draw: (c) => drawSpiderLeg(c, -1, 70, 32, 28, 44) })
+    .addBone('body', { id: 'legFR', x: 22, y: 12, zIndex: 3, draw: (c) => drawSpiderLeg(c, 1, 70, 32, 28, 44) })
+    .addBone('body', {
+      id: 'head',
+      x: 0,
+      y: 14,
+      zIndex: 4,
+      draw: (c) => {
+        const headShape = (p) => {
+          p.moveTo(-24, -10);
+          p.bezierCurveTo(-28, 12, -16, 24, 0, 26);
+          p.bezierCurveTo(16, 24, 28, 12, 24, -10);
+          p.bezierCurveTo(12, -18, -12, -18, -24, -10);
+          p.closePath();
+        };
+        inkPath(c, headShape, BODY_MID, INK, 3.2);
+        drawHatch(c, headShape, -28, -18, 28, 26, 6, false);
+
+        // Quelíceras venenosas
+        inkPath(c, (p) => {
+          p.moveTo(-14, 16); p.quadraticCurveTo(-24, 34, -8, 44); p.quadraticCurveTo(-6, 30, -4, 18); p.closePath();
+        }, LEG_DARK, INK, 2.8);
+        inkPath(c, (p) => {
+          p.moveTo(14, 16); p.quadraticCurveTo(24, 34, 8, 44); p.quadraticCurveTo(6, 30, 4, 18); p.closePath();
+        }, LEG_DARK, INK, 2.8);
+        inkPath(c, (p) => { p.arc(-8, 44, 3.2, 0, Math.PI * 2); }, VENOM, INK, 1.4);
+        inkPath(c, (p) => { p.arc(8, 44, 3.2, 0, Math.PI * 2); }, VENOM, INK, 1.4);
+
+        // 8 Olhos brilhantes
+        const eyes = [[-12, 0, 4.5], [12, 0, 4.5], [-6, -5, 3.5], [6, -5, 3.5], [-16, -6, 2.6], [16, -6, 2.6], [-4, 6, 2.8], [4, 6, 2.8]];
+        for (const [ex, ey, er] of eyes) {
+          inkPath(c, (p) => { p.arc(ex, ey, er, 0, Math.PI * 2); }, EYE_GLOW, INK, 1.8);
+          inkPath(c, (p) => { p.arc(ex - 0.8, ey - 0.8, er * 0.4, 0, Math.PI * 2); }, EYE_CORE, null, 0);
+        }
+      },
+    });
+
+  rig.setPose({
+    body: { y: -36 + breath * 4, rot: breath * 0.03 },
+    abdomen: { y: -26 + follow * 3, rot: follow * 0.05, scaleX: 1 + breath * 0.03, scaleY: 1 - breath * 0.02 },
+    head: { y: 14 + follow * 2, rot: -breath * 0.04 },
+    legBL: { rot: breath * 0.12 },
+    legBR: { rot: -breath * 0.12 },
+    legML: { rot: -follow * 0.14 },
+    legMR: { rot: follow * 0.14 },
+    legFL: { rot: breath * 0.16 },
+    legFR: { rot: -breath * 0.16 },
   });
 
   rig.render(ctx, helpers, state);
