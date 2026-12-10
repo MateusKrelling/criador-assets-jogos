@@ -188,7 +188,7 @@ export function render2D(ctx, helpers, state) {
     .addBone('torso', {
       id: 'head',
       x: 0,
-      y: -18,
+      y: -6,
       zIndex: 4,
       draw: (c) => {
         // Cabeça conectada ao topo do torso
