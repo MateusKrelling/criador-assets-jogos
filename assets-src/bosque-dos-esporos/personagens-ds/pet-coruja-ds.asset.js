@@ -115,10 +115,7 @@ export function render2D(ctx, helpers, state) {
 
         // Olhos grandes de coruja
         [-13, 13].forEach((ex) => {
-          ctx.save();
-          ctx.translate(ex, -2);
-          ctx.scale(1, blink);
-          h.drawInkShape((p) => {
+                                        h.drawInkShape((p) => {
             p.arc(0, 0, 11, 0, Math.PI * 2);
           }, { fill: '#f4f1de', stroke: '#141118', lineWidth: 3.5 });
           ctx.fillStyle = '#141118';
@@ -129,8 +126,7 @@ export function render2D(ctx, helpers, state) {
           ctx.beginPath();
           ctx.arc(2, -2, 1.8, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
-        });
+                  });
 
         // Bico dourado
         h.drawInkShape((p) => {
