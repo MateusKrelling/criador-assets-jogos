@@ -96,10 +96,7 @@ export function render2D(ctx, helpers, state) {
 
         // Olhos expressivos
         [-4, 12].forEach((ex) => {
-          ctx.save();
-          ctx.translate(ex, -2);
-          ctx.scale(1, blink);
-          ctx.fillStyle = '#141118';
+                                        ctx.fillStyle = '#141118';
           ctx.beginPath();
           ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
           ctx.fill();
@@ -107,8 +104,7 @@ export function render2D(ctx, helpers, state) {
           ctx.beginPath();
           ctx.arc(1.2, -1.2, 1.3, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
-        });
+                  });
 
         // Narizinho
         ctx.fillStyle = '#141118';
