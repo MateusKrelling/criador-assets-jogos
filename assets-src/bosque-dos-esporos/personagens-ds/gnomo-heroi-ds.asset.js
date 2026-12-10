@@ -22,7 +22,7 @@ export function render2D(ctx, helpers, state) {
   const blink = state.t > 0.86 && state.t < 0.96 ? 0.12 : 1;
 
   const INK = '#141118';
-  const HATCH = 'rgba(18, 15, 20, 0.65)';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
   const SKIN = '#e8dec8';
   const SKIN_SHADE = '#cbbba0';
   const MOSS = '#586342';
@@ -33,14 +33,14 @@ export function render2D(ctx, helpers, state) {
   const BEARD = '#dfd7c5';
   const EYE_WHITE = '#f2ebd9';
 
-  // Helper de hachuras cruzadas (cross-hatching) dentro de um path clipado
-  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 5, cross = true) {
+  // Helper de hachuras suaves dentro de um path clipado
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
     c.save();
     c.beginPath();
     clipFn(c);
     c.clip();
     c.strokeStyle = HATCH;
-    c.lineWidth = 1.1;
+    c.lineWidth = 0.85;
     c.lineCap = 'round';
     const w = x1 - x0;
     const h = y1 - y0;
@@ -51,10 +51,10 @@ export function render2D(ctx, helpers, state) {
       c.lineTo(x0 + d - h * 0.65, y1);
     }
     c.stroke();
-    // Linhas cruzadas secundárias
+    // Linhas cruzadas secundárias (apenas quando explicitamente pedido)
     if (cross) {
       c.beginPath();
-      for (let d = -h; d < w + h; d += step * 1.45) {
+      for (let d = -h; d < w + h; d += step * 1.6) {
         c.moveTo(x0 + d, y1);
         c.lineTo(x0 + d - h * 0.45, y0);
       }
@@ -204,7 +204,7 @@ export function render2D(ctx, helpers, state) {
         }, SKIN_SHADE, INK, 2.2);
       },
     })
-    // Braço esquerdo (graveto de nanquim)
+    // Braço esquerdo (forma preenchida com contorno de nanquim)
     .addBone('torso', {
       id: 'armBack',
       x: -14,
@@ -212,19 +212,19 @@ export function render2D(ctx, helpers, state) {
       zIndex: -1,
       draw: (c) => {
         inkPath(c, (p) => {
-          p.moveTo(0, 0);
-          p.quadraticCurveTo(-10, 10, -14, 22);
-        }, null, INK, 3.8);
-        // Mãozinha fina
+          p.moveTo(2, -3);
+          p.quadraticCurveTo(-8, 7, -11, 20);
+          p.lineTo(-17, 19);
+          p.quadraticCurveTo(-13, 5, -3, -5);
+          p.closePath();
+        }, MOSS_DARK, INK, 2.8);
+        // Mãozinha preenchida
         inkPath(c, (p) => {
-          p.moveTo(-14, 21);
-          p.lineTo(-17, 26);
-          p.moveTo(-14, 21);
-          p.lineTo(-13, 27);
-        }, null, INK, 2.2);
+          p.arc(-14, 22, 4.2, 0, Math.PI * 2);
+        }, SKIN_SHADE, INK, 2.2);
       },
     })
-    // Braço direito (graveto de nanquim + cachimbo)
+    // Braço direito (forma preenchida com contorno de nanquim)
     .addBone('torso', {
       id: 'armFront',
       x: 14,
@@ -232,15 +232,16 @@ export function render2D(ctx, helpers, state) {
       zIndex: 3,
       draw: (c) => {
         inkPath(c, (p) => {
-          p.moveTo(0, 0);
-          p.quadraticCurveTo(10, 9, 13, 20);
-        }, null, INK, 3.8);
+          p.moveTo(-2, -3);
+          p.quadraticCurveTo(8, 6, 10, 19);
+          p.lineTo(16, 18);
+          p.quadraticCurveTo(13, 4, 3, -5);
+          p.closePath();
+        }, MOSS, INK, 2.8);
+        // Mãozinha preenchida
         inkPath(c, (p) => {
-          p.moveTo(13, 19);
-          p.lineTo(16, 24);
-          p.moveTo(13, 19);
-          p.lineTo(11, 25);
-        }, null, INK, 2.2);
+          p.arc(13, 21, 4.2, 0, Math.PI * 2);
+        }, SKIN, INK, 2.2);
       },
     })
     // Cabeça ENORME (~55% da altura total com chapéu)
@@ -260,14 +261,14 @@ export function render2D(ctx, helpers, state) {
         };
         inkPath(c, faceShape, SKIN, INK, 3.4);
 
-        // Sombra sob a aba do chapéu + lado direito com hachura real
+        // Sombra suave sob a aba do chapéu
         drawHatch(c, (p) => {
           p.moveTo(-36, -24);
           p.bezierCurveTo(-20, -14, 20, -14, 35, -24);
           p.bezierCurveTo(37, -10, 36, 12, 22, 24);
           p.bezierCurveTo(26, 2, 20, -12, -36, -14);
           p.closePath();
-        }, -38, -30, 38, 28, 4.5, true);
+        }, -38, -30, 38, 28, 7, false);
 
         // Orelha esquerda pontuda
         inkPath(c, (p) => {
@@ -332,7 +333,7 @@ export function render2D(ctx, helpers, state) {
           p.bezierCurveTo(33, 22, 26, 36, 15, 45);
           p.lineTo(-2, 47);
           p.closePath();
-        }, -4, 8, 34, 48, 4.5, true);
+        }, -4, 8, 34, 48, 7, false);
 
         // Fios de barba rabiscados
         inkPath(c, (p) => {
@@ -356,7 +357,7 @@ export function render2D(ctx, helpers, state) {
         };
         inkPath(c, hatShape, RED_DRY, INK, 3.4);
 
-        // Sombra do chapéu com hachura cruzada
+        // Sombra suave do chapéu
         drawHatch(c, (p) => {
           p.moveTo(4, -98);
           p.bezierCurveTo(18, -96, 28, -94, 28, -94);
@@ -365,7 +366,7 @@ export function render2D(ctx, helpers, state) {
           p.quadraticCurveTo(12, -13, -4, -15);
           p.bezierCurveTo(2, -42, 4, -70, 4, -98);
           p.closePath();
-        }, -6, -102, 46, -12, 4.5, true);
+        }, -6, -102, 46, -12, 7, false);
 
         // Dobras rabiscadas no chapéu
         inkPath(c, (p) => {
