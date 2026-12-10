@@ -122,10 +122,7 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#649456', stroke: '#141118', lineWidth: 5 });
 
         // Esclera e pupila
-        ctx.save();
-        ctx.translate(-18, -4);
-        ctx.scale(1, blink);
-        h.drawInkShape((p) => {
+                                h.drawInkShape((p) => {
           p.arc(0, 0, 8, 0, Math.PI * 2);
         }, { fill: '#f5efd8', stroke: '#141118', lineWidth: 3 });
         ctx.fillStyle = '#141118';
@@ -136,12 +133,8 @@ export function render2D(ctx, helpers, state) {
         ctx.beginPath();
         ctx.arc(3.5, -1.5, 1.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
-
-        ctx.save();
-        ctx.translate(18, -4);
-        ctx.scale(1, blink);
-        h.drawInkShape((p) => {
+        
+                                h.drawInkShape((p) => {
           p.arc(0, 0, 8, 0, Math.PI * 2);
         }, { fill: '#f5efd8', stroke: '#141118', lineWidth: 3 });
         ctx.fillStyle = '#141118';
@@ -152,8 +145,7 @@ export function render2D(ctx, helpers, state) {
         ctx.beginPath();
         ctx.arc(-0.5, -1.5, 1.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
-
+        
         // Boquinha fofa
         ctx.strokeStyle = '#141118';
         ctx.lineWidth = 3.5;
