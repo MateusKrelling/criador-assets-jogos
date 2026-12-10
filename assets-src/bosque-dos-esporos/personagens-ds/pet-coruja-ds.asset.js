@@ -184,7 +184,7 @@ export function render2D(ctx, helpers, state) {
     .addBone('torso', {
       id: 'head',
       x: 0,
-      y: -28,
+      y: -16,
       zIndex: 4,
       draw: (c) => {
         const headShape = (p) => {
