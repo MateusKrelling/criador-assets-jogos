@@ -1,134 +1,192 @@
 export const meta = {
   id: 'inimigo-besouro-ds',
-  name: 'Besouro de Esporo',
+  name: 'Besouro de Casca (Don\'t Starve)',
+  category: 'characters',
   type: '2d',
   width: 256,
   height: 256,
+  pixelArt: false,
   animated: true,
-  frames: 16,
   fps: 16,
-  pixelArt: false
+  frames: 16,
+  tags: ['bosque-dos-esporos', 'enemy', 'beetle', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Besouro de Casca em estilo autêntico Don\'t Starve: carapaça hachurada 0.16, pernas preenchidas e olhos expressivos.',
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const t = state.t;
-  const bob = Math.sin(t * Math.PI * 4) * 4;
-  const tilt = Math.sin(t * Math.PI * 2) * 0.06;
 
-  const rig = helpers.createRig2D({ x: 128, y: 150 });
+  const a = state.t * Math.PI * 2;
+  const breath = Math.sin(a);
+  const walk = Math.sin(a * 2);
+  const blink = state.t > 0.88 && state.t < 0.96 ? 0.14 : 1;
 
-  // Corpo / Carapaça
-  rig.addBone('root', {
-    id: 'shell',
-    x: 0,
-    y: -10 + bob * 0.5,
-    zIndex: 3,
-    draw(pCtx, h) {
-      // Casca principal
-      h.drawInkShape((p) => {
-        p.ellipse(0, -8, 34, 28, 0, 0, Math.PI * 2);
-      }, {
-        fill: '#2b5246',
-        stroke: '#0d1a16',
-        lineWidth: 4.5,
-        shadowColor: '#19332b',
-        highlightColor: '#488572'
-      });
-      // Linha central da asa
-      h.drawInkShape((p) => {
-        p.moveTo(0, -34);
-        p.lineTo(0, 18);
-      }, { stroke: '#0d1a16', lineWidth: 3 });
+  const INK = '#141118';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
+  const SHELL_DARK = '#2a3329';
+  const SHELL_MID = '#42523f';
+  const SHELL_HIGH = '#7a6e4f';
+  const LEG_FILL = '#352e28';
+  const EYE_WHITE = '#f2ebd9';
 
-      // Esporos brilhantes nas costas
-      h.drawInkShape((p) => {
-        p.arc(-14, -14, 6, 0, Math.PI * 2);
-      }, { fill: '#a3e635', stroke: '#0d1a16', lineWidth: 2.5 });
-      h.drawInkShape((p) => {
-        p.arc(14, -10, 5, 0, Math.PI * 2);
-      }, { fill: '#a3e635', stroke: '#0d1a16', lineWidth: 2.5 });
-      h.drawInkShape((p) => {
-        p.arc(-8, 4, 4, 0, Math.PI * 2);
-      }, { fill: '#bef264', stroke: '#0d1a16', lineWidth: 2 });
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const h = y1 - y0;
+    const w = x1 - x0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
     }
-  });
-
-  // Cabeça e chifre
-  rig.addBone('shell', {
-    id: 'head',
-    x: 0,
-    y: 18,
-    zIndex: 4,
-    draw(pCtx, h) {
-      h.drawInkShape((p) => {
-        p.ellipse(0, 4, 18, 12, 0, 0, Math.PI * 2);
-      }, {
-        fill: '#1e3a31',
-        stroke: '#0d1a16',
-        lineWidth: 4
-      });
-      // Chifre curvado
-      h.drawInkShape((p) => {
-        p.moveTo(-4, 10);
-        p.quadraticCurveTo(0, 32, 10, 28);
-        p.quadraticCurveTo(4, 20, 4, 10);
-        p.closePath();
-      }, {
-        fill: '#d9c89e',
-        stroke: '#0d1a16',
-        lineWidth: 3
-      });
-      // Olhos
-      h.drawInkShape((p) => {
-        p.arc(-9, 6, 3.5, 0, Math.PI * 2);
-      }, { fill: '#fde047', stroke: '#0d1a16', lineWidth: 2 });
-      h.drawInkShape((p) => {
-        p.arc(9, 6, 3.5, 0, Math.PI * 2);
-      }, { fill: '#fde047', stroke: '#0d1a16', lineWidth: 2 });
-    }
-  });
-
-  // Patas articuladas
-  const legs = [
-    { id: 'legL1', side: -1, y: -12, phase: 0 },
-    { id: 'legL2', side: -1, y: 2, phase: Math.PI },
-    { id: 'legR1', side: 1, y: -12, phase: Math.PI },
-    { id: 'legR2', side: 1, y: 2, phase: 0 }
-  ];
-
-  for (const lg of legs) {
-    rig.addBone('shell', {
-      id: lg.id,
-      x: lg.side * 28,
-      y: lg.y,
-      zIndex: 1,
-      draw(pCtx, h) {
-        h.drawInkShape((p) => {
-          p.moveTo(0, 0);
-          p.lineTo(lg.side * 16, 4);
-          p.lineTo(lg.side * 20, 18);
-          p.lineTo(lg.side * 13, 18);
-          p.lineTo(lg.side * 10, 8);
-          p.lineTo(0, 5);
-          p.closePath();
-        }, {
-          fill: '#162923',
-          stroke: '#0d1a16',
-          lineWidth: 3
-        });
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
       }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 2.8) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawLeg(c, x, y, dx, dy, w = 5.5) {
+    inkPath(c, (p) => {
+      p.moveTo(x, y - w * 0.4);
+      p.quadraticCurveTo(x + dx * 0.6, y - w * 0.3, x + dx, y + dy);
+      p.quadraticCurveTo(x + dx * 0.5, y + w * 0.5, x, y + w * 0.4);
+      p.closePath();
+    }, LEG_FILL, INK, 2.3);
+  }
+
+  // Sombra
+  ctx.save();
+  ctx.translate(128, 214);
+  ctx.scale(1 - breath * 0.03, 1);
+  inkPath(ctx, (c) => {
+    c.moveTo(-48, 0);
+    c.bezierCurveTo(-28, -8, 30, -7, 48, 1);
+    c.bezierCurveTo(32, 9, -26, 10, -48, 0);
+  }, 'rgba(20, 17, 24, 0.28)', null, 0);
+  ctx.restore();
+
+  const rig = helpers.createRig2D({ x: 128, y: 184 });
+
+  rig
+    .addBone('root', { id: 'body', x: 0, y: -10 + breath * 2.2 })
+    .addBone('body', {
+      id: 'legsBack',
+      x: 0,
+      y: 8,
+      zIndex: -2,
+      draw: (c) => {
+        drawLeg(c, -22, -4, -22, 22 + walk * 3);
+        drawLeg(c, 22, -4, 22, 22 - walk * 3);
+        drawLeg(c, -26, 4, -24, 24 - walk * 3);
+        drawLeg(c, 26, 4, 24, 24 + walk * 3);
+      },
+    })
+    .addBone('body', {
+      id: 'carapace',
+      x: 0,
+      y: -12,
+      zIndex: 0,
+      draw: (c) => {
+        const shellPath = (p) => {
+          p.moveTo(0, -44);
+          p.bezierCurveTo(42, -40, 48, 4, 30, 24);
+          p.bezierCurveTo(14, 32, -14, 32, -30, 24);
+          p.bezierCurveTo(-48, 4, -42, -40, 0, -44);
+          p.closePath();
+        };
+        inkPath(c, shellPath, SHELL_MID, INK, 3.0);
+        drawHatch(c, shellPath, -48, -46, 48, 34, 6.5, true);
+
+        // Linha central dos élitros
+        inkPath(c, (p) => {
+          p.moveTo(0, -42);
+          p.quadraticCurveTo(2, -10, 0, 26);
+        }, null, INK, 2.4);
+
+        // Manchas sutis na casca
+        inkPath(c, (p) => {
+          p.ellipse(-18, -14, 7, 11, -0.25, 0, Math.PI * 2);
+        }, SHELL_HIGH, INK, 1.8);
+        inkPath(c, (p) => {
+          p.ellipse(18, -14, 7, 11, 0.25, 0, Math.PI * 2);
+        }, SHELL_HIGH, INK, 1.8);
+      },
+    })
+    .addBone('body', {
+      id: 'head',
+      x: 0,
+      y: 14,
+      zIndex: 1,
+      draw: (c) => {
+        const headPath = (p) => {
+          p.moveTo(-22, -10);
+          p.bezierCurveTo(-24, 14, 24, 14, 22, -10);
+          p.bezierCurveTo(10, -18, -10, -18, -22, -10);
+          p.closePath();
+        };
+        inkPath(c, headPath, SHELL_DARK, INK, 2.8);
+        drawHatch(c, headPath, -24, -18, 24, 16, 6, false);
+
+        // Chifre curvo
+        inkPath(c, (p) => {
+          p.moveTo(-4, 4);
+          p.quadraticCurveTo(0, 24, 6, 16);
+          p.quadraticCurveTo(4, 8, 4, 4);
+          p.closePath();
+        }, SHELL_HIGH, INK, 2.2);
+
+        // Olhos expressivos
+        for (const sx of [-11, 11]) {
+          inkPath(c, (p) => {
+            p.ellipse(sx, -2, 5.2, 5.2 * blink, 0, 0, Math.PI * 2);
+          }, EYE_WHITE, INK, 2.0);
+          if (blink > 0.3) {
+            inkPath(c, (p) => {
+              p.arc(sx, -1.5, 2.0, 0, Math.PI * 2);
+            }, INK, null, 0);
+          }
+        }
+      },
+    })
+    .addBone('body', {
+      id: 'legsFront',
+      x: 0,
+      y: 12,
+      zIndex: 2,
+      draw: (c) => {
+        drawLeg(c, -18, 2, -18, 20 + walk * 3, 5.8);
+        drawLeg(c, 18, 2, 18, 20 - walk * 3, 5.8);
+      },
     });
-  }
 
-  const pose = {
-    shell: { rotation: tilt, y: -10 + bob * 0.5 },
-    head: { rotation: -tilt * 0.8 }
-  };
-  for (const lg of legs) {
-    pose[lg.id] = { rotation: Math.sin(t * Math.PI * 4 + lg.phase) * 0.25 };
-  }
-
-  rig.setPose(pose);
   rig.render(ctx, helpers, state);
 }
