@@ -211,10 +211,15 @@ export function render2D(ctx, helpers, state) {
     });
 
   rig.setPose({
-    pelvis: { y: -22 + breath * 1.4 },
-    wingBack: { rot: 0.08 + follow * 0.14 },
-    wingFront: { rot: -0.08 - follow * 0.14 },
-    head: { rot: -0.03 + follow * 0.05, y: -28 + follow * 1.0 },
+    pelvis: {
+      y: -22 + breath * 3.5,
+      scaleY: 1 + breath * 0.05,
+      scaleX: 1 - breath * 0.03,
+    },
+    torso: { rot: breath * 0.05 },
+    wingBack: { rot: -0.1 + follow * 0.28 },
+    wingFront: { rot: 0.1 - follow * 0.28 },
+    head: { rot: -0.03 + follow * 0.1, y: -24 + follow * 1.8 },
   });
 
   rig.render(ctx, helpers, state);
