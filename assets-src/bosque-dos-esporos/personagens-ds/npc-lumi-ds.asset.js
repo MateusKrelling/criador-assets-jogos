@@ -1,6 +1,6 @@
 export const meta = {
   id: 'npc-lumi-ds',
-  name: 'Tia Lumi (Don\'t Starve Rigged)',
+  name: 'Lumi, Guardiã dos Esporos (Don\'t Starve)',
   category: 'characters',
   type: '2d',
   width: 256,
@@ -9,165 +9,250 @@ export const meta = {
   animated: true,
   fps: 16,
   frames: 16,
-  tags: ['bosque-dos-esporos', 'npc', 'lumi', 'dont-starve', 'rigged', 'cel-shaded'],
-  description: 'Tia Lumi em estilo Don\'t Starve ink cel-shading com chapéu azul-esverdeado com pintas claras, xale acolhedor e lanterna brilhante pendurada.',
+  tags: ['bosque-dos-esporos', 'npc', 'lumi', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Lumi do Bosque dos Esporos em estilo autêntico Don\'t Starve: chapéu de cogumelo azulado, túnica esfarrapada e proporções Edward Gorey.',
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-
   const a = state.t * Math.PI * 2;
   const breath = Math.sin(a);
-  const follow = Math.sin(a - 0.75);
-  const lanternSwing = Math.sin(a - 1.1);
-  const blink = state.t > 0.82 && state.t < 0.92 ? 0.14 : 1;
+  const follow = Math.sin(a - 0.65);
+  const blink = state.t > 0.86 && state.t < 0.96 ? 0.12 : 1;
 
-  helpers.drawSoftShadow(128, 226, 46 - breath * 2, 11, 0.34);
+  const INK = '#141118';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
+  const SKIN = '#e8dec8';
+  const SKIN_SHADE = '#cbbba0';
+  const EYE_WHITE = '#f2ebd9';
 
-  const rig = helpers.createRig2D({ x: 128, y: 218 });
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const w = x1 - x0;
+    const h = y1 - y0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
+    }
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 2.8) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawEye(c, ex, ey, rx, ry, tilt, pupilR = 2.5) {
+    c.save();
+    c.translate(ex, ey);
+    c.rotate(tilt);
+    inkPath(c, (p) => {
+      p.moveTo(-rx - 3, 2);
+      p.quadraticCurveTo(0, ry + 7, rx + 3, 2);
+    }, null, 'rgba(20, 17, 24, 0.55)', 1.8);
+    c.scale(1, blink);
+    inkPath(c, (p) => {
+      p.moveTo(-rx, 0);
+      p.bezierCurveTo(-rx, -ry * 1.15, rx, -ry * 1.05, rx, 0);
+      p.bezierCurveTo(rx, ry * 1.05, -rx, ry * 1.15, -rx, 0);
+      p.closePath();
+    }, EYE_WHITE, INK, 2.6);
+    if (blink > 0.3) {
+      inkPath(c, (p) => {
+        p.arc(1, 0, pupilR, 0, Math.PI * 2);
+      }, INK, null, 0);
+    }
+    c.restore();
+  }
+
+  function drawShadow(sx = 38, sy = 228) {
+    ctx.save();
+    ctx.translate(128, sy);
+    ctx.scale(1 - breath * 0.04, 1);
+    inkPath(ctx, (c) => {
+      c.moveTo(-sx, 0);
+      c.bezierCurveTo(-sx * 0.58, -7, sx * 0.62, -6, sx + 2, 1);
+      c.bezierCurveTo(sx * 0.68, 8, -sx * 0.52, 9, -sx, 0);
+    }, 'rgba(20, 17, 24, 0.28)', null, 0);
+    drawHatch(ctx, (c) => {
+      c.moveTo(-sx + 2, 0);
+      c.bezierCurveTo(-sx * 0.52, -6, sx * 0.58, -5, sx, 1);
+      c.bezierCurveTo(sx * 0.62, 7, -sx * 0.48, 8, -sx + 2, 0);
+    }, -sx - 2, -10, sx + 4, 10, 5, false);
+    ctx.restore();
+  }
+
+  const DRESS = '#4b5563';
+  const DRESS_DARK = '#343b45';
+  const CAP = '#5a6e7a';
+  const SPOTS = '#e5dcc5';
+  const HAIR = '#2c2730';
+
+  drawShadow(34, 228);
+
+  const rig = helpers.createRig2D({ x: 128, y: 222 });
 
   rig
-    .addBone('root', { id: 'pelvis', x: 0, y: -32 })
+    .addBone('root', { id: 'pelvis', x: 0, y: -26 })
     .addBone('pelvis', {
       id: 'legBack',
-      x: -10,
+      x: -8,
       y: 2,
       zIndex: -2,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-6, 0, 12, 24, 5);
-        }, { fill: '#352b38', stroke: '#141118', lineWidth: 5 });
+      draw: (c) => {
+        inkPath(c, (p) => { p.moveTo(0, 0); p.quadraticCurveTo(-2, 12, -1, 22); }, null, INK, 3.8);
+        inkPath(c, (p) => {
+          p.moveTo(-4, 20); p.lineTo(3, 21); p.quadraticCurveTo(4, 25, -6, 25); p.closePath();
+        }, DRESS_DARK, INK, 2.2);
       },
     })
     .addBone('pelvis', {
       id: 'legFront',
-      x: 10,
+      x: 8,
       y: 2,
       zIndex: 0,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-6, 0, 12, 24, 5);
-        }, { fill: '#47394a', stroke: '#141118', lineWidth: 5 });
+      draw: (c) => {
+        inkPath(c, (p) => { p.moveTo(0, 0); p.quadraticCurveTo(2, 12, 1, 22); }, null, INK, 3.8);
+        inkPath(c, (p) => {
+          p.moveTo(-3, 20); p.lineTo(5, 20); p.quadraticCurveTo(9, 24, 5, 26); p.lineTo(-4, 25); p.closePath();
+        }, DRESS_DARK, INK, 2.2);
       },
     })
     .addBone('pelvis', {
       id: 'torso',
       x: 0,
-      y: -16,
+      y: -20,
       zIndex: 1,
-      draw: (c, h) => {
-        // Vestido/túnica acolhedora
-        h.drawInkShape((p) => {
-          p.moveTo(-21, -22);
-          p.quadraticCurveTo(-29, 12, -27, 29);
-          p.quadraticCurveTo(0, 35, 27, 29);
-          p.quadraticCurveTo(29, 12, 21, -22);
+      draw: (c) => {
+        const dressShape = (p) => {
+          p.moveTo(-11, -12);
+          p.bezierCurveTo(-18, 4, -22, 18, -18, 27);
+          p.lineTo(-8, 23); p.lineTo(0, 28); p.lineTo(9, 23); p.lineTo(18, 27);
+          p.bezierCurveTo(21, 16, 17, 2, 11, -12);
           p.closePath();
-        }, { fill: '#3f5f68', stroke: '#141118', lineWidth: 5 });
-
-        // Xale acolhedor nos ombros
-        h.drawInkShape((p) => {
-          p.moveTo(-26, -22);
-          p.quadraticCurveTo(-30, -4, -18, 4);
-          p.quadraticCurveTo(0, 12, 18, 4);
-          p.quadraticCurveTo(30, -4, 26, -22);
-          p.quadraticCurveTo(0, -14, -26, -22);
-          p.closePath();
-        }, { fill: '#c97b63', stroke: '#141118', lineWidth: 4.5 });
+        };
+        inkPath(c, dressShape, DRESS, INK, 3.0);
+        drawHatch(c, (p) => {
+          p.moveTo(1, -12); p.lineTo(12, -12); p.bezierCurveTo(20, 4, 20, 18, 18, 27); p.lineTo(0, 28); p.closePath();
+        }, 0, -12, 22, 28, 5, true);
       },
     })
     .addBone('torso', {
       id: 'armBack',
-      x: -22,
-      y: -12,
+      x: -12,
+      y: -6,
       zIndex: -1,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-5, 0, 10, 24, 5);
-        }, { fill: '#354f57', stroke: '#141118', lineWidth: 4.5 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(2, -3); p.quadraticCurveTo(-8, 7, -11, 20);
+          p.lineTo(-16, 19); p.quadraticCurveTo(-12, 5, -3, -5); p.closePath();
+        }, DRESS_DARK, INK, 2.6);
+        inkPath(c, (p) => { p.arc(-13.5, 22, 4, 0, Math.PI * 2); }, SKIN_SHADE, INK, 2.2);
       },
     })
     .addBone('torso', {
       id: 'armFront',
-      x: 23,
-      y: -12,
+      x: 12,
+      y: -6,
       zIndex: 3,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-5, 0, 10, 24, 5);
-        }, { fill: '#4b6d78', stroke: '#141118', lineWidth: 4.5 });
-      },
-    })
-    .addBone('armFront', {
-      id: 'lantern',
-      x: 4,
-      y: 22,
-      zIndex: 4,
-      draw: (c, h) => {
-        // Brilho suave da lanterna
-        h.drawInkShape((p) => { p.arc(0, 22, 24, 0, Math.PI * 2); }, { fill: "rgba(255, 224, 130, 0.28)", stroke: "transparent", lineWidth: 0 });
-
-        // Alça e corpo da lanterna
-        h.drawInkShape((p) => {
-          p.moveTo(-2, 0);
-          p.lineTo(2, 0);
-          p.lineTo(2, 10);
-          p.lineTo(-2, 10);
-          p.closePath();
-        }, { fill: '#2c2933', stroke: '#141118', lineWidth: 3 });
-
-        h.drawInkShape((p) => {
-          p.roundRect(-9, 10, 18, 22, 4);
-        }, { fill: '#ffda75', stroke: '#141118', lineWidth: 4 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(-2, -3); p.quadraticCurveTo(8, 6, 10, 19);
+          p.lineTo(15, 18); p.quadraticCurveTo(12, 4, 3, -5); p.closePath();
+        }, DRESS, INK, 2.6);
+        inkPath(c, (p) => { p.arc(12.5, 21, 4, 0, Math.PI * 2); }, SKIN, INK, 2.2);
       },
     })
     .addBone('torso', {
       id: 'head',
       x: 0,
-      y: -34,
-      zIndex: 2,
-      draw: (c, h) => {
-        // Rosto
-        h.drawInkShape((p) => {
-          p.ellipse(0, -6, 19, 16, 0, 0, Math.PI * 2);
-        }, { fill: '#f0cbb0', stroke: '#141118', lineWidth: 5 });
+      y: -26,
+      zIndex: 4,
+      draw: (c) => {
+        // Cabelo escuro atrás
+        inkPath(c, (p) => {
+          p.moveTo(-36, -12); p.bezierCurveTo(-42, 8, -36, 26, -24, 32);
+          p.lineTo(24, 32); p.bezierCurveTo(36, 26, 42, 8, 36, -12); p.closePath();
+        }, HAIR, INK, 2.8);
 
-        // Bochechas rosadas
-        h.drawInkShape((p) => { p.ellipse(-11, -3, 4, 2.5, 0, 0, Math.PI * 2); }, { fill: "rgba(224, 122, 114, 0.45)", stroke: "transparent", lineWidth: 0 });
-        h.drawInkShape((p) => { p.ellipse(11, -3, 4, 2.5, 0, 0, Math.PI * 2); }, { fill: "rgba(224, 122, 114, 0.45)", stroke: "transparent", lineWidth: 0 });
-
-        // Olhos
-        h.drawInkShape((p) => { p.ellipse(-7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
-        h.drawInkShape((p) => { p.ellipse(7.5, -7, 2.8, 3.6 * blink, 0, 0, Math.PI * 2); }, { fill: "#141118", stroke: "#141118", lineWidth: 1 });
-
-        // Chapéu azul-esverdeado com pintas claras
-        h.drawInkShape((p) => {
-          p.moveTo(-36, -14);
-          p.quadraticCurveTo(-34, -52, 0, -56);
-          p.quadraticCurveTo(34, -52, 36, -14);
-          p.quadraticCurveTo(0, -6, -36, -14);
+        const faceShape = (p) => {
+          p.moveTo(-32, -20);
+          p.bezierCurveTo(-35, 4, -28, 25, 0, 27);
+          p.bezierCurveTo(28, 25, 35, 4, 32, -20);
+          p.bezierCurveTo(18, -32, -18, -32, -32, -20);
           p.closePath();
-        }, { fill: '#2f7f7d', stroke: '#141118', lineWidth: 5 });
+        };
+        inkPath(c, faceShape, SKIN, INK, 3.2);
+        drawHatch(c, (p) => {
+          p.moveTo(-32, -20); p.bezierCurveTo(-18, -12, 18, -12, 32, -20);
+          p.bezierCurveTo(33, -6, 30, 12, 18, 22); p.bezierCurveTo(22, 0, 16, -10, -32, -12); p.closePath();
+        }, -34, -24, 34, 24, 7, false);
 
-        h.drawInkShape((p) => {
-          p.ellipse(-15, -34, 5.5, 4, -0.25, 0, Math.PI * 2);
-        }, { fill: '#d7f2ec', stroke: '#141118', lineWidth: 2.5 });
-        h.drawInkShape((p) => {
-          p.ellipse(14, -30, 4.5, 3.5, 0.2, 0, Math.PI * 2);
-        }, { fill: '#d7f2ec', stroke: '#141118', lineWidth: 2.5 });
+        drawEye(c, -12, -3, 10.5, 11.5, -0.05);
+        drawEye(c, 12, -2, 10, 11, 0.06);
+
+        // Boquinha serena
+        inkPath(c, (p) => {
+          p.moveTo(-4, 15); p.quadraticCurveTo(0, 18, 4, 15);
+        }, null, INK, 2.0);
+
+        // Chapéu de cogumelo largo
+        const capShape = (p) => {
+          p.moveTo(-48, -14);
+          p.quadraticCurveTo(0, -6, 48, -14);
+          p.bezierCurveTo(44, -44, 22, -62, 0, -62);
+          p.bezierCurveTo(-22, -62, -44, -44, -48, -14);
+          p.closePath();
+        };
+        inkPath(c, capShape, CAP, INK, 3.4);
+        drawHatch(c, (p) => {
+          p.moveTo(4, -62); p.bezierCurveTo(26, -60, 44, -44, 48, -14);
+          p.quadraticCurveTo(18, -9, 0, -10); p.closePath();
+        }, -2, -64, 50, -8, 7, false);
+
+        // Pintinhas de esporo
+        inkPath(c, (p) => { p.arc(-18, -34, 5, 0, Math.PI * 2); }, SPOTS, INK, 2.0);
+        inkPath(c, (p) => { p.arc(14, -42, 4, 0, Math.PI * 2); }, SPOTS, INK, 2.0);
+        inkPath(c, (p) => { p.arc(24, -24, 3.5, 0, Math.PI * 2); }, SPOTS, INK, 1.8);
       },
     });
 
-  rig.setPose('pelvis', { y: -32 + breath * 1.5 });
-  rig.setPose('torso', {
-    rotation: breath * 0.02,
-    scaleY: 1 + breath * 0.025,
-    scaleX: 1 - breath * 0.015,
+  rig.setPose({
+    pelvis: { y: -26 + breath * 1.3, rot: breath * 0.02 },
+    torso: { rot: breath * 0.025 },
+    armBack: { rot: 0.14 + follow * 0.1 },
+    armFront: { rot: -0.14 - follow * 0.1 },
+    head: { rot: -0.02 + follow * 0.04, y: -26 + follow * 1.1 },
   });
-  rig.setPose('head', { rotation: follow * 0.03, y: -34 + breath * 0.8 });
-  rig.setPose('armBack', { rotation: -0.06 + follow * 0.04 });
-  rig.setPose('armFront', { rotation: -0.22 + follow * 0.05 });
-  rig.setPose('lantern', { rotation: 0.22 + lanternSwing * 0.14 });
 
   rig.render(ctx, helpers, state);
 }
