@@ -1,6 +1,6 @@
 export const meta = {
   id: 'gnomo-heroi-ds',
-  name: 'Gnomo Herói (Don\'t Starve Rigged)',
+  name: 'Gnomo Herói (Don\'t Starve)',
   category: 'characters',
   type: '2d',
   width: 256,
@@ -9,8 +9,8 @@ export const meta = {
   animated: true,
   fps: 16,
   frames: 16,
-  tags: ['bosque-dos-esporos', 'hero', 'gnome', 'dont-starve', 'rigged', 'cel-shaded'],
-  description: 'Gnomo Herói do Bosque dos Esporos em estilo Don\'t Starve ink cel-shading com rigging 2D estilo Cult of the Lamb.',
+  tags: ['bosque-dos-esporos', 'hero', 'gnome', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Gnomo Herói do Bosque dos Esporos em estilo autêntico Don\'t Starve: proporções Edward Gorey, nanquim rabiscado, hachuras cruzadas e paleta pergaminho.',
 };
 
 export function render2D(ctx, helpers, state) {
@@ -19,221 +19,372 @@ export function render2D(ctx, helpers, state) {
   const a = state.t * Math.PI * 2;
   const breath = Math.sin(a);
   const follow = Math.sin(a - 0.65);
-  const blink = state.t > 0.86 && state.t < 0.96 ? 0.14 : 1;
+  const blink = state.t > 0.86 && state.t < 0.96 ? 0.12 : 1;
 
-  // Sombra de contato orgânica no chão
-  helpers.drawSoftShadow(128, 226, 46 - breath * 2.5, 11, 0.34);
+  const INK = '#141118';
+  const HATCH = 'rgba(18, 15, 20, 0.65)';
+  const SKIN = '#e8dec8';
+  const SKIN_SHADE = '#cbbba0';
+  const MOSS = '#586342';
+  const MOSS_DARK = '#3d452d';
+  const BROWN = '#4a3b2c';
+  const RED_DRY = '#8c3b32';
+  const RED_DARK = '#5e241e';
+  const BEARD = '#dfd7c5';
+  const EYE_WHITE = '#f2ebd9';
 
-  const rig = helpers.createRig2D({ x: 128, y: 218 });
+  // Helper de hachuras cruzadas (cross-hatching) dentro de um path clipado
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 5, cross = true) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 1.1;
+    c.lineCap = 'round';
+    const w = x1 - x0;
+    const h = y1 - y0;
+    // Linhas diagonais principais
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
+    }
+    c.stroke();
+    // Linhas cruzadas secundárias
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.45) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // Helper de traço de nanquim rabiscado (contorno irregular)
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 2.8) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // Sombra rabiscada no chão
+  ctx.save();
+  ctx.translate(128, 228);
+  ctx.scale(1 - breath * 0.04, 1);
+  inkPath(ctx, (c) => {
+    c.moveTo(-38, 0);
+    c.bezierCurveTo(-22, -7, 24, -6, 40, 1);
+    c.bezierCurveTo(26, 8, -20, 9, -38, 0);
+  }, 'rgba(20, 17, 24, 0.28)', null, 0);
+  drawHatch(ctx, (c) => {
+    c.moveTo(-36, 0);
+    c.bezierCurveTo(-20, -6, 22, -5, 38, 1);
+    c.bezierCurveTo(24, 7, -18, 8, -36, 0);
+  }, -40, -10, 42, 10, 5, false);
+  ctx.restore();
+
+  const rig = helpers.createRig2D({ x: 128, y: 222 });
 
   rig
-    .addBone('root', { id: 'pelvis', x: 0, y: -32 })
-    // Pernas (botinhas de couro)
+    .addBone('root', { id: 'pelvis', x: 0, y: -26 })
+    // Pernas finíssimas como gravetos de nanquim
     .addBone('pelvis', {
       id: 'legBack',
-      x: -11,
+      x: -9,
       y: 2,
       zIndex: -2,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-7, 0, 14, 24, 6);
-        }, { fill: '#4a3525', stroke: '#141118', lineWidth: 5 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, 0);
+          p.quadraticCurveTo(-2, 12, -1, 22);
+        }, null, INK, 4.2);
+        // Botinha pontuda rabiscada
+        inkPath(c, (p) => {
+          p.moveTo(-4, 20);
+          p.lineTo(3, 21);
+          p.quadraticCurveTo(5, 25, -7, 25);
+          p.quadraticCurveTo(-9, 22, -4, 20);
+        }, BROWN, INK, 2.4);
       },
     })
     .addBone('pelvis', {
       id: 'legFront',
-      x: 11,
+      x: 9,
       y: 2,
       zIndex: 0,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.roundRect(-7, 0, 14, 24, 6);
-        }, { fill: '#5c402c', stroke: '#141118', lineWidth: 5 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, 0);
+          p.quadraticCurveTo(2, 12, 1, 22);
+        }, null, INK, 4.2);
+        // Botinha pontuda rabiscada
+        inkPath(c, (p) => {
+          p.moveTo(-3, 20);
+          p.lineTo(5, 20);
+          p.quadraticCurveTo(10, 24, 6, 26);
+          p.lineTo(-4, 25);
+          p.closePath();
+        }, BROWN, INK, 2.4);
       },
     })
-    // Capa de musgo atrás
+    // Capa de musgo esfarrapada atrás
     .addBone('pelvis', {
       id: 'cloak',
       x: 0,
-      y: -26,
+      y: -28,
       zIndex: -3,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-22, 0);
-          p.quadraticCurveTo(-40, 28, -32, 50);
-          p.quadraticCurveTo(0, 58, 32, 50);
-          p.quadraticCurveTo(40, 28, 22, 0);
+      draw: (c) => {
+        const cloakShape = (p) => {
+          p.moveTo(-14, 0);
+          p.bezierCurveTo(-26, 14, -30, 32, -24, 44);
+          p.lineTo(-14, 39);
+          p.lineTo(-4, 45);
+          p.lineTo(7, 40);
+          p.lineTo(22, 44);
+          p.bezierCurveTo(28, 30, 23, 12, 14, 0);
           p.closePath();
-        }, { fill: '#2d4a36', stroke: '#141118', lineWidth: 5 });
+        };
+        inkPath(c, cloakShape, MOSS_DARK, INK, 2.8);
+        drawHatch(c, cloakShape, -30, 0, 30, 46, 5, true);
       },
     })
-    // Tronco / Túnica
+    // Tronco pequeno e afilado
     .addBone('pelvis', {
       id: 'torso',
       x: 0,
-      y: -16,
+      y: -20,
       zIndex: 1,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.moveTo(-22, -22);
-          p.quadraticCurveTo(-28, 10, -24, 24);
-          p.quadraticCurveTo(0, 30, 24, 24);
-          p.quadraticCurveTo(28, 10, 22, -22);
+      draw: (c) => {
+        const torsoShape = (p) => {
+          p.moveTo(-13, -12);
+          p.bezierCurveTo(-18, 2, -16, 16, -15, 24);
+          p.quadraticCurveTo(0, 27, 15, 24);
+          p.bezierCurveTo(17, 15, 16, 2, 13, -12);
           p.closePath();
-        }, { fill: '#4f7748', stroke: '#141118', lineWidth: 5 });
-
-        // Cinto de couro e fivela
-        h.drawInkShape((p) => {
-          p.roundRect(-24, 6, 48, 9, 3);
-        }, { fill: '#5c402c', stroke: '#141118', lineWidth: 4 });
-        h.drawInkShape((p) => {
-          p.roundRect(-6, 5, 12, 11, 2);
-        }, { fill: '#eab308', stroke: '#141118', lineWidth: 3 });
+        };
+        inkPath(c, torsoShape, MOSS, INK, 3.0);
+        // Sombra com hachura no lado direito da túnica
+        drawHatch(c, (p) => {
+          p.moveTo(2, -12);
+          p.lineTo(14, -12);
+          p.bezierCurveTo(17, 2, 16, 16, 15, 24);
+          p.lineTo(1, 25);
+          p.closePath();
+        }, 0, -12, 18, 26, 4.5, true);
+        // Cinto de couro carvão
+        inkPath(c, (p) => {
+          p.moveTo(-16, 11);
+          p.quadraticCurveTo(0, 14, 16, 11);
+          p.lineTo(16, 17);
+          p.quadraticCurveTo(0, 20, -16, 17);
+          p.closePath();
+        }, BROWN, INK, 2.4);
+        // Fivela rabiscada
+        inkPath(c, (p) => {
+          p.moveTo(-4, 11);
+          p.lineTo(4, 11);
+          p.lineTo(3, 18);
+          p.lineTo(-4, 18);
+          p.closePath();
+        }, SKIN_SHADE, INK, 2.2);
       },
     })
-    // Braço de trás com cajado de esporo luminoso
+    // Braço esquerdo (graveto de nanquim)
     .addBone('torso', {
       id: 'armBack',
-      x: -22,
-      y: -14,
+      x: -14,
+      y: -6,
       zIndex: -1,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.ellipse(-6, 12, 7, 14, 0.25, 0, Math.PI * 2);
-        }, { fill: '#3d5e37', stroke: '#141118', lineWidth: 4.5 });
-
-        // Cajado de madeira orgânica
-        h.drawInkShape((p) => {
-          p.roundRect(-14, -36, 6, 74, 3);
-        }, { fill: '#6b4c35', stroke: '#141118', lineWidth: 4 });
-
-        // Esporo brilhante na ponta do cajado
-        h.drawInkShape((p) => {
-          p.arc(-11, -40, 9, 0, Math.PI * 2);
-        }, { fill: '#a3e635', stroke: '#141118', lineWidth: 4 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, 0);
+          p.quadraticCurveTo(-10, 10, -14, 22);
+        }, null, INK, 3.8);
+        // Mãozinha fina
+        inkPath(c, (p) => {
+          p.moveTo(-14, 21);
+          p.lineTo(-17, 26);
+          p.moveTo(-14, 21);
+          p.lineTo(-13, 27);
+        }, null, INK, 2.2);
       },
     })
-    // Braço da frente
+    // Braço direito (graveto de nanquim + cachimbo)
     .addBone('torso', {
       id: 'armFront',
-      x: 22,
-      y: -14,
+      x: 14,
+      y: -6,
       zIndex: 3,
-      draw: (c, h) => {
-        h.drawInkShape((p) => {
-          p.ellipse(5, 12, 7, 14, -0.25, 0, Math.PI * 2);
-        }, { fill: '#4f7748', stroke: '#141118', lineWidth: 4.5 });
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, 0);
+          p.quadraticCurveTo(10, 9, 13, 20);
+        }, null, INK, 3.8);
+        inkPath(c, (p) => {
+          p.moveTo(13, 19);
+          p.lineTo(16, 24);
+          p.moveTo(13, 19);
+          p.lineTo(11, 25);
+        }, null, INK, 2.2);
       },
     })
-    // Cabeça estilo Don't Starve
+    // Cabeça ENORME (~55% da altura total com chapéu)
     .addBone('torso', {
       id: 'head',
       x: 0,
-      y: -44,
-      zIndex: 2,
-      draw: (c, h) => {
-        // Rosto
-        h.drawInkShape((p) => {
-          p.ellipse(0, 0, 30, 26, 0, 0, Math.PI * 2);
-        }, { fill: '#f3d5b5', stroke: '#141118', lineWidth: 5 });
-
-        // Barba fofa estilizada
-        h.drawInkShape((p) => {
-          p.moveTo(-22, 8);
-          p.quadraticCurveTo(-20, 28, 0, 32);
-          p.quadraticCurveTo(20, 28, 22, 8);
-          p.quadraticCurveTo(0, 14, -22, 8);
-          p.closePath();
-        }, { fill: '#e2e8f0', stroke: '#141118', lineWidth: 4.5 });
-
-        // Olhos expressivos estilo Don't Starve (grandes, com contorno escuro)
-        c.fillStyle = '#ffffff';
-        c.strokeStyle = '#141118';
-        c.lineWidth = 3.5;
-        for (const ex of [-11, 11]) {
-          c.beginPath();
-          c.ellipse(ex, -2, 7.5, 9.5 * blink, 0, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-
-          if (blink > 0.3) {
-            c.fillStyle = '#141118';
-            c.beginPath();
-            c.arc(ex + 1, -1, 3.2, 0, Math.PI * 2);
-            c.fill();
-            c.fillStyle = '#ffffff';
-          }
-        }
-
-        // Narizinho rosado
-        h.drawInkShape((p) => {
-          p.ellipse(0, 5, 5.5, 4, 0, 0, Math.PI * 2);
-        }, { fill: '#e07a5f', stroke: '#141118', lineWidth: 3 });
-      },
-    })
-    // Chapéu pontudo de cogumelo/musgo
-    .addBone('head', {
-      id: 'hat',
-      x: 0,
-      y: -16,
+      y: -26,
       zIndex: 4,
-      draw: (c, h) => {
-        // Copa do chapéu pontudo
-        h.drawInkShape((p) => {
-          p.moveTo(-38, 4);
-          p.quadraticCurveTo(-34, -28, -4, -56);
-          p.quadraticCurveTo(4, -62, 10, -52);
-          p.quadraticCurveTo(36, -24, 38, 4);
-          p.quadraticCurveTo(0, 12, -38, 4);
+      draw: (c) => {
+        // Rosto irregular estilo Edward Gorey
+        const faceShape = (p) => {
+          p.moveTo(-36, -24);
+          p.bezierCurveTo(-40, 2, -32, 26, -2, 29);
+          p.bezierCurveTo(30, 28, 39, 4, 35, -24);
+          p.bezierCurveTo(22, -36, -22, -36, -36, -24);
           p.closePath();
-        }, { fill: '#b91c1c', stroke: '#141118', lineWidth: 5 });
+        };
+        inkPath(c, faceShape, SKIN, INK, 3.4);
 
-        // Pintinhas creme de cogumelo
-        c.fillStyle = '#fef3c7';
-        c.strokeStyle = '#141118';
-        c.lineWidth = 2.5;
-        for (const [sx, sy, sr] of [[-16, -12, 5.5], [14, -18, 6], [-2, -32, 4.5]]) {
-          c.beginPath();
-          c.arc(sx, sy, sr, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-        }
-
-        // Folhinha de musgo no topo
-        h.drawInkShape((p) => {
-          p.moveTo(4, -55);
-          p.quadraticCurveTo(18, -68, 22, -56);
-          p.quadraticCurveTo(12, -48, 4, -55);
+        // Sombra sob a aba do chapéu + lado direito com hachura real
+        drawHatch(c, (p) => {
+          p.moveTo(-36, -24);
+          p.bezierCurveTo(-20, -14, 20, -14, 35, -24);
+          p.bezierCurveTo(37, -10, 36, 12, 22, 24);
+          p.bezierCurveTo(26, 2, 20, -12, -36, -14);
           p.closePath();
-        }, { fill: '#65a30d', stroke: '#141118', lineWidth: 3.5 });
+        }, -38, -30, 38, 28, 4.5, true);
+
+        // Orelha esquerda pontuda
+        inkPath(c, (p) => {
+          p.moveTo(-35, -8);
+          p.bezierCurveTo(-48, -14, -49, 2, -34, 4);
+        }, SKIN_SHADE, INK, 2.8);
+
+        // Olhos grandes, levemente assimétricos, estilo Don't Starve
+        const drawEye = (ex, ey, rx, ry, tilt) => {
+          c.save();
+          c.translate(ex, ey);
+          c.rotate(tilt);
+          // Olheira / sombra escura ao redor
+          inkPath(c, (p) => {
+            p.moveTo(-rx - 3, 2);
+            p.quadraticCurveTo(0, ry + 7, rx + 3, 2);
+          }, null, 'rgba(20, 17, 24, 0.55)', 1.8);
+
+          c.scale(1, blink);
+          // Globo ocular branco-pergaminho irregular
+          inkPath(c, (p) => {
+            p.moveTo(-rx, 0);
+            p.bezierCurveTo(-rx, -ry * 1.15, rx, -ry * 1.05, rx, 0);
+            p.bezierCurveTo(rx, ry * 1.05, -rx, ry * 1.15, -rx, 0);
+            p.closePath();
+          }, EYE_WHITE, INK, 2.6);
+
+          // Pupila pequena
+          if (blink > 0.3) {
+            inkPath(c, (p) => {
+              p.arc(1, 0, 2.6, 0, Math.PI * 2);
+            }, INK, null, 0);
+          }
+          c.restore();
+        };
+
+        drawEye(-14, -4, 10.5, 11.5, -0.06);
+        drawEye(13, -3, 9.5, 10.5, 0.08);
+
+        // Nariz batatinha rabiscado
+        inkPath(c, (p) => {
+          p.moveTo(-5, 3);
+          p.bezierCurveTo(-8, 12, 7, 13, 5, 3);
+        }, SKIN_SHADE, INK, 2.6);
+
+        // Barba grande e desgrenhada com hachuras
+        const beardShape = (p) => {
+          p.moveTo(-30, 8);
+          p.bezierCurveTo(-34, 24, -24, 38, -16, 44);
+          p.lineTo(-9, 36);
+          p.lineTo(-2, 47);
+          p.lineTo(6, 37);
+          p.lineTo(15, 45);
+          p.bezierCurveTo(26, 36, 33, 22, 29, 8);
+          p.quadraticCurveTo(0, 16, -30, 8);
+          p.closePath();
+        };
+        inkPath(c, beardShape, BEARD, INK, 3.0);
+        drawHatch(c, (p) => {
+          p.moveTo(2, 12);
+          p.lineTo(29, 8);
+          p.bezierCurveTo(33, 22, 26, 36, 15, 45);
+          p.lineTo(-2, 47);
+          p.closePath();
+        }, -4, 8, 34, 48, 4.5, true);
+
+        // Fios de barba rabiscados
+        inkPath(c, (p) => {
+          p.moveTo(-16, 18);
+          p.quadraticCurveTo(-18, 28, -14, 35);
+          p.moveTo(-4, 20);
+          p.quadraticCurveTo(-3, 30, -2, 38);
+          p.moveTo(11, 18);
+          p.quadraticCurveTo(13, 28, 11, 35);
+        }, null, INK, 1.8);
+
+        // Chapéu pontudo grande, torto e amassado (vermelho seco)
+        const hatShape = (p) => {
+          p.moveTo(-44, -18);
+          p.quadraticCurveTo(0, -10, 44, -18);
+          p.bezierCurveTo(36, -34, 22, -54, 14, -76);
+          p.bezierCurveTo(10, -86, 22, -96, 28, -94);
+          p.bezierCurveTo(14, -104, -6, -98, -14, -74);
+          p.bezierCurveTo(-24, -50, -36, -32, -44, -18);
+          p.closePath();
+        };
+        inkPath(c, hatShape, RED_DRY, INK, 3.4);
+
+        // Sombra do chapéu com hachura cruzada
+        drawHatch(c, (p) => {
+          p.moveTo(4, -98);
+          p.bezierCurveTo(18, -96, 28, -94, 28, -94);
+          p.bezierCurveTo(18, -82, 16, -68, 22, -50);
+          p.bezierCurveTo(30, -34, 38, -24, 44, -18);
+          p.quadraticCurveTo(12, -13, -4, -15);
+          p.bezierCurveTo(2, -42, 4, -70, 4, -98);
+          p.closePath();
+        }, -6, -102, 46, -12, 4.5, true);
+
+        // Dobras rabiscadas no chapéu
+        inkPath(c, (p) => {
+          p.moveTo(-18, -38);
+          p.quadraticCurveTo(-2, -33, 12, -39);
+          p.moveTo(-10, -58);
+          p.quadraticCurveTo(3, -54, 11, -60);
+        }, null, INK, 2.2);
       },
     });
 
-  // Animação fluida (respiração, squash & stretch, follow-through)
+  // Pose animada Spine-style
   rig.setPose({
-    pelvis: { y: breath * 1.5 },
-    torso: {
-      scaleX: 1 + breath * 0.04,
-      scaleY: 1 - breath * 0.04,
-      rotation: breath * 0.03,
-    },
-    head: {
-      y: breath * 1.2,
-      rotation: -breath * 0.04,
-    },
-    hat: {
-      rotation: follow * 0.07,
-    },
-    cloak: {
-      rotation: follow * 0.06,
-      scaleX: 1 + follow * 0.03,
-    },
-    armBack: {
-      rotation: -0.08 + follow * 0.08,
-    },
-    armFront: {
-      rotation: 0.08 - breath * 0.08,
-    },
+    pelvis: { y: -26 + breath * 1.4, rot: breath * 0.02 },
+    torso: { rot: breath * 0.03 },
+    cloak: { rot: -0.05 + follow * 0.08 },
+    armBack: { rot: 0.14 + follow * 0.12 },
+    armFront: { rot: -0.16 - follow * 0.12 },
+    head: { rot: -0.03 + follow * 0.04, y: -26 + follow * 1.2 },
   });
 
   rig.render(ctx, helpers, state);
