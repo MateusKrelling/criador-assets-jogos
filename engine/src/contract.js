@@ -91,12 +91,32 @@ export function validateAsset(assetModule, sourceName = 'unknown.asset.js') {
     );
   }
 
-  const animated = Boolean(rawMeta.animated);
+  // Normalização opcional de múltiplos clips (ex: { idle: { frames: 8, fps: 10 }, walk: { frames: 8, fps: 14 } })
+  let clips = null;
+  if (rawMeta.clips && typeof rawMeta.clips === 'object' && !Array.isArray(rawMeta.clips)) {
+    const entries = Object.entries(rawMeta.clips);
+    if (entries.length > 0) {
+      const normalizedClips = {};
+      entries.forEach(([clipKey, cfg], rowIdx) => {
+        const cFrames = Math.max(1, Math.min(LIMITS.MAX_FRAMES, Math.round(cfg?.frames ?? 8)));
+        const cFps = Math.max(LIMITS.MIN_FPS, Math.min(LIMITS.MAX_FPS, Math.round(cfg?.fps ?? 12)));
+        normalizedClips[clipKey] = Object.freeze({
+          row: rowIdx,
+          frames: cFrames,
+          fps: cFps,
+        });
+      });
+      clips = Object.freeze(normalizedClips);
+    }
+  }
+
+  const firstClip = clips ? Object.values(clips)[0] : null;
+  const animated = Boolean(rawMeta.animated || (clips && (Object.keys(clips).length > 1 || firstClip.frames > 1)));
   const fps = animated
-    ? Math.max(LIMITS.MIN_FPS, Math.min(LIMITS.MAX_FPS, Math.round(rawMeta.fps ?? 12)))
+    ? Math.max(LIMITS.MIN_FPS, Math.min(LIMITS.MAX_FPS, Math.round(rawMeta.fps ?? firstClip?.fps ?? 12)))
     : 1;
   const frames = animated
-    ? Math.max(2, Math.min(LIMITS.MAX_FRAMES, Math.round(rawMeta.frames ?? 8)))
+    ? Math.max(2, Math.min(LIMITS.MAX_FRAMES, Math.round(rawMeta.frames ?? firstClip?.frames ?? 8)))
     : 1;
 
   // Validação das funções de renderização conforme o tipo
@@ -121,6 +141,7 @@ export function validateAsset(assetModule, sourceName = 'unknown.asset.js') {
     animated,
     fps,
     frames,
+    clips,
     tags: Array.isArray(rawMeta.tags)
       ? rawMeta.tags.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim().toLowerCase())
       : [],
@@ -140,23 +161,37 @@ export function validateAsset(assetModule, sourceName = 'unknown.asset.js') {
 /**
  * Cria o estado determinístico passado a cada frame de renderização.
  * `t` varia em [0, 1) de forma que t=0 e t=1 fechem um loop perfeito.
+ * Quando `meta.clips` existe, `state.clip` indica o estado atual (ex: 'idle', 'walk', 'attack').
  *
  * @param {ReturnType<typeof validateAsset>['meta']} meta
  * @param {number} [frameIndex=0]
+ * @param {string | null} [clipName=null]
  */
-export function createFrameState(meta, frameIndex = 0) {
-  const totalFrames = Math.max(1, meta.frames);
+export function createFrameState(meta, frameIndex = 0, clipName = null) {
+  let activeClip = 'default';
+  let totalFrames = Math.max(1, meta.frames);
+  let fps = Math.max(1, meta.fps);
+
+  if (meta.clips) {
+    const clipNames = Object.keys(meta.clips);
+    activeClip = clipName && meta.clips[clipName] ? clipName : clipNames[0];
+    const cfg = meta.clips[activeClip];
+    totalFrames = Math.max(1, cfg.frames);
+    fps = Math.max(1, cfg.fps);
+  }
+
   const clampedFrame = ((frameIndex % totalFrames) + totalFrames) % totalFrames;
   const t = totalFrames > 1 ? clampedFrame / totalFrames : 0;
-  const duration = totalFrames / Math.max(1, meta.fps);
+  const duration = totalFrames / fps;
 
   return Object.freeze({
+    clip: activeClip,
     t,
     frameIndex: clampedFrame,
     totalFrames,
-    fps: meta.fps,
+    fps,
     duration,
-    timeSeconds: clampedFrame / Math.max(1, meta.fps),
+    timeSeconds: clampedFrame / fps,
     width: meta.width,
     height: meta.height,
     seed: meta.seed,

@@ -65,3 +65,37 @@ test('build3DAsset constrói hierarquia, faz baking da animação e calcula esta
   assert.ok(stats.meshes >= 8);
   assert.ok(stats.triangles > 100);
 });
+
+test('validateAsset e createFrameState suportam múltiplos clips (idle, walk, attack, hit)', () => {
+  const multiClipAsset = validateAsset(
+    {
+      meta: {
+        id: 'hero-multiclip',
+        name: 'Hero MultiClip',
+        type: '2d',
+        width: 128,
+        height: 128,
+        clips: {
+          idle: { frames: 8, fps: 10 },
+          walk: { frames: 8, fps: 14 },
+          attack: { frames: 6, fps: 16 },
+          hit: { frames: 4, fps: 12 },
+        },
+      },
+      render2D() {},
+    },
+    'hero-multiclip.asset.js'
+  );
+
+  assert.equal(multiClipAsset.meta.animated, true);
+  assert.equal(multiClipAsset.meta.clips.idle.row, 0);
+  assert.equal(multiClipAsset.meta.clips.walk.row, 1);
+  assert.equal(multiClipAsset.meta.clips.attack.row, 2);
+  assert.equal(multiClipAsset.meta.clips.hit.row, 3);
+
+  const stAttack = createFrameState(multiClipAsset.meta, 3, 'attack');
+  assert.equal(stAttack.clip, 'attack');
+  assert.equal(stAttack.totalFrames, 6);
+  assert.equal(stAttack.fps, 16);
+  assert.equal(stAttack.t, 0.5);
+});

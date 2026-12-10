@@ -28,7 +28,13 @@ export const meta = {
   pixelArt: false,          // true para pixel art (desativa antialiasing)
   animated: true,           // opcional (default: false)
   fps: 12,                  // 1..60 quando animated=true
-  frames: 12,               // 2..120 quando animated=true
+  frames: 8,                // 2..120 quando animated=true
+  clips: {                  // opcional: múltiplos estados em 1 única spritesheet (1 linha por clip)
+    idle: { frames: 8, fps: 10 },
+    walk: { frames: 8, fps: 14 },
+    attack: { frames: 6, fps: 16 },
+    hit: { frames: 4, fps: 12 },
+  },
   tags: ['rpg', 'hero'],    // opcional
   seed: 1337,               // opcional (default: hash determinístico do id)
   description: '...'        // opcional
@@ -36,7 +42,14 @@ export const meta = {
 ```
 
 ### Objeto `state` recebido em cada frame
-`{ t, frameIndex, totalFrames, fps, duration, timeSeconds, width, height, seed, rng }`
+`{ clip, t, frameIndex, totalFrames, fps, duration, timeSeconds, width, height, seed, rng }`
+- Quando `meta.clips` é usado, `state.clip` informa o estado atual (`'idle'`, `'walk'`, `'attack'`, `'hit'`), permitindo trocar a pose do `rig2d` no mesmo arquivo.
+
+### Paletas Compartilhadas por Projeto (`palette.js`)
+Crie `assets-src/<nome-do-jogo>/palette.js` (ou `assets-src/<nome-do-jogo>/palettes/*.js`) exportando cores de nanquim, sombras e tons base, e importe nos assets com `import { PALETTE } from '../palette.js'`. Alterar a paleta invalida automaticamente o cache apenas daquele jogo.
+
+### Validação Rápida Antes do Push
+Execute `npm run validate:assets -- --changed` para validar apenas os scripts modificados em modo rápido (1 frame por clip em Playwright).
 
 ---
 

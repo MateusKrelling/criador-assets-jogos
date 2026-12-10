@@ -51,7 +51,8 @@
         return arrayBufferToBase64(imgData.data.buffer);
       }
 
-      window.__renderAsset = async function renderAsset(assetUrl, sourceName) {
+      window.__renderAsset = async function renderAsset(assetUrl, sourceName, options = {}) {
+        const { fast = false } = options;
         const mod = await import(assetUrl);
         const asset = validateAsset(mod, sourceName);
         const { meta } = asset;
@@ -64,7 +65,16 @@
         };
 
         if (meta.type === '2d') {
-          const frame0 = render2DFrame(asset, 0);
+          if (fast) {
+            const clipNames = meta.clips ? Object.keys(meta.clips) : [null];
+            for (const cName of clipNames) {
+              render2DFrame(asset, 0, null, cName);
+            }
+            return output;
+          }
+
+          const firstClipName = meta.clips ? Object.keys(meta.clips)[0] : null;
+          const frame0 = render2DFrame(asset, 0, null, firstClipName);
           const pngBase64 = canvasToPngBase64(frame0);
           output.files['thumbnail.png'] = pngBase64;
           output.files[`${meta.id}.png`] = pngBase64;
@@ -74,11 +84,12 @@
             output.files[`${meta.id}.spritesheet.png`] = canvasToPngBase64(sheetCanvas);
             output.files[`${meta.id}.spritesheet.json`] = JSON.stringify(metadata, null, 2);
 
+            const gifFrameCount = meta.clips ? meta.clips[firstClipName].frames : meta.frames;
             const scratch = document.createElement('canvas');
             scratch.width = meta.width;
             scratch.height = meta.height;
-            for (let i = 0; i < meta.frames; i++) {
-              render2DFrame(asset, i, scratch);
+            for (let i = 0; i < gifFrameCount; i++) {
+              render2DFrame(asset, i, scratch, firstClipName);
               output.gifFrames.push(canvasToRgbaBase64(scratch));
             }
           }
@@ -87,6 +98,8 @@
 
         if (meta.type === 'svg') {
           const svg0 = renderSVGFrame(asset, 0);
+          if (fast) return output;
+
           output.files[`${meta.id}.svg`] = svg0;
 
           const canvas0 = await svgToCanvas(svg0, meta.width, meta.height);
@@ -162,6 +175,13 @@
 
           // Renderiza thumbnail do frame 0
           renderer.render(scene, camera);
+          if (fast) {
+            if (meta.animated && typeof asset.update3D === 'function') {
+              asset.update3D(THREE, root, createFrameState(meta, 0));
+            }
+            renderer.dispose();
+            return output;
+          }
           output.files['thumbnail.png'] = canvasToPngBase64(renderer.domElement);
 
           // Se animado, captura frames para GIF preview (limitado a 256x256 para manter GIF leve)

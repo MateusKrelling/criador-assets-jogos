@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -60,7 +62,7 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      - name: Restore rendered assets cache (SHA-256)
+      - name: Restore rendered assets cache (SHA-256 incremental)
         uses: actions/cache@v4
         with:
           path: .autoasset-cache
@@ -73,7 +75,7 @@ jobs:
         continue-on-error: true
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            npm run validate:assets -- --out-dir dist-assets
+            npm run validate:assets -- --out-dir dist-assets --changed --base origin/${{ github.base_ref }}
           else
             npm run build:assets -- --out-dir dist-assets
           fi

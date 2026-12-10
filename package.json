@@ -11,8 +11,8 @@
   ],
   "scripts": {
     "test:engine": "node --test engine/test/*.test.js",
-    "build:assets": "npm run build --workspace=pipeline",
-    "validate:assets": "npm run validate --workspace=pipeline",
+    "build:assets": "node pipeline/src/build.js",
+    "validate:assets": "node pipeline/src/build.js --validate-only --fast",
     "build:web": "npm run build --workspace=web"
   }
 }

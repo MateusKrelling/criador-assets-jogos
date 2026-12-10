@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import gifenc from 'gifenc';
@@ -11,7 +12,7 @@ import { startStaticServer } from './server.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const ASSETS_SRC_DIR = path.join(REPO_ROOT, 'assets-src');
-const ENGINE_VERSION = '1.0.0';
+const ENGINE_VERSION = '1.1.0';
 
 function parseArgs(argv) {
   const args = {
@@ -19,6 +20,9 @@ function parseArgs(argv) {
     cacheDir: path.join(REPO_ROOT, '.autoasset-cache'),
     timeoutMs: 25000,
     validateOnly: false,
+    fast: false,
+    changed: false,
+    baseRef: null,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -27,6 +31,9 @@ function parseArgs(argv) {
     else if (a === '--cache-dir' && argv[i + 1]) args.cacheDir = path.resolve(argv[++i]);
     else if (a === '--timeout-ms' && argv[i + 1]) args.timeoutMs = Number(argv[++i]) || 25000;
     else if (a === '--validate-only') args.validateOnly = true;
+    else if (a === '--fast') args.fast = true;
+    else if (a === '--changed') args.changed = true;
+    else if (a === '--base' && argv[i + 1]) args.baseRef = argv[++i];
   }
   return args;
 }
@@ -105,6 +112,90 @@ function parseFolderInfo(relPath, meta) {
   return { folder, project, subfolder };
 }
 
+/**
+ * Lê `assets-src/<projeto>/palette.js` e `assets-src/<projeto>/palettes/*.js`
+ * para incluir no hash SHA-256 dos assets daquele projeto (invalidação automática de cache).
+ */
+async function buildPaletteHashMap() {
+  const map = new Map();
+  const entries = await fs.readdir(ASSETS_SRC_DIR, { withFileTypes: true });
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const project = entry.name;
+    const projDir = path.join(ASSETS_SRC_DIR, project);
+    const chunks = [];
+
+    try {
+      const mainPal = await fs.readFile(path.join(projDir, 'palette.js'), 'utf-8');
+      chunks.push(`palette.js:${mainPal}`);
+    } catch {
+      // projeto sem palette.js na raiz
+    }
+
+    try {
+      const palDir = path.join(projDir, 'palettes');
+      const palFiles = (await fs.readdir(palDir)).filter((f) => f.endsWith('.js')).sort();
+      for (const pf of palFiles) {
+        const content = await fs.readFile(path.join(palDir, pf), 'utf-8');
+        chunks.push(`palettes/${pf}:${content}`);
+      }
+    } catch {
+      // projeto sem pasta palettes/
+    }
+
+    if (chunks.length > 0) {
+      map.set(project, sha256(chunks.join('\n')));
+    }
+  }
+  return map;
+}
+
+/**
+ * Filtra apenas os `.asset.js` adicionados/modificados via git diff/status.
+ * Se uma paleta do projeto foi alterada, inclui todos os assets daquele projeto.
+ */
+function filterChangedAssetFiles(allAssetFiles, baseRef) {
+  try {
+    const changedPaths = new Set();
+    if (baseRef) {
+      const diffOut = execSync(`git diff --name-only ${baseRef}...HEAD`, { cwd: REPO_ROOT, encoding: 'utf-8' });
+      diffOut.split('\n').filter(Boolean).forEach((p) => changedPaths.add(p.trim()));
+    } else {
+      const diffOut = execSync('git diff --name-only HEAD', { cwd: REPO_ROOT, encoding: 'utf-8' });
+      diffOut.split('\n').filter(Boolean).forEach((p) => changedPaths.add(p.trim()));
+      const untracked = execSync('git ls-files --others --exclude-standard', { cwd: REPO_ROOT, encoding: 'utf-8' });
+      untracked.split('\n').filter(Boolean).forEach((p) => changedPaths.add(p.trim()));
+    }
+
+    const changedProjects = new Set();
+    const directAssets = new Set();
+
+    for (const p of changedPaths) {
+      if (!p.startsWith('assets-src/')) continue;
+      const rel = p.slice('assets-src/'.length);
+      if (rel.endsWith('.asset.js')) {
+        directAssets.add(rel);
+      } else if (rel.endsWith('/palette.js') || rel.includes('/palettes/')) {
+        const proj = rel.split('/')[0];
+        if (proj) changedProjects.add(proj);
+      }
+    }
+
+    const filtered = allAssetFiles.filter((rel) => {
+      if (directAssets.has(rel)) return true;
+      const proj = rel.includes('/') ? rel.split('/')[0] : 'geral';
+      return changedProjects.has(proj);
+    });
+
+    console.log(`[--changed] ${filtered.length} de ${allAssetFiles.length} assets selecionados para validação.`);
+    return filtered;
+  } catch (err) {
+    console.warn(`[--changed] Falha ao consultar git (${err.message}); validando todos os assets.`);
+    return allAssetFiles;
+  }
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const startedAt = new Date().toISOString();
@@ -113,7 +204,9 @@ async function main() {
   await fs.mkdir(path.join(opts.outDir, 'assets'), { recursive: true });
   await fs.mkdir(opts.cacheDir, { recursive: true });
 
-  const assetFiles = await findAssetFiles(ASSETS_SRC_DIR);
+  const allAssetFiles = await findAssetFiles(ASSETS_SRC_DIR);
+  const assetFiles = opts.changed ? filterChangedAssetFiles(allAssetFiles, opts.baseRef) : allAssetFiles;
+  const paletteHashMap = await buildPaletteHashMap();
 
   const { port, close: closeServer } = await startStaticServer(REPO_ROOT);
   const sandboxUrl = `http://127.0.0.1:${port}/pipeline/src/sandbox.html`;
@@ -141,31 +234,35 @@ async function main() {
       const t0 = Date.now();
       const absPath = path.join(ASSETS_SRC_DIR, ...fileName.split('/'));
       const sourceCode = await fs.readFile(absPath, 'utf-8');
-      const hash = sha256(`${ENGINE_VERSION}:${fileName}:${sourceCode}`);
+      const projectKey = fileName.includes('/') ? fileName.split('/')[0] : 'geral';
+      const palHash = paletteHashMap.get(projectKey) || '';
+      const hash = sha256(`${ENGINE_VERSION}:${fileName}:${palHash}:${sourceCode}`);
       const cacheEntryDir = path.join(opts.cacheDir, hash);
       const cacheMetaPath = path.join(cacheEntryDir, 'entry.json');
 
-      // Verifica cache por hash
+      // Verifica cache por hash (pula cache em modo --fast para sempre validar execução real)
       let usedCache = false;
-      try {
-        const cachedJson = JSON.parse(await fs.readFile(cacheMetaPath, 'utf-8'));
-        const assetOutDir = path.join(opts.outDir, 'assets', cachedJson.meta.id);
-        if (!opts.validateOnly) {
-          await copyDir(path.join(cacheEntryDir, 'files'), assetOutDir);
+      if (!opts.fast) {
+        try {
+          const cachedJson = JSON.parse(await fs.readFile(cacheMetaPath, 'utf-8'));
+          const assetOutDir = path.join(opts.outDir, 'assets', cachedJson.meta.id);
+          if (!opts.validateOnly) {
+            await copyDir(path.join(cacheEntryDir, 'files'), assetOutDir);
+          }
+          catalogItems.push(cachedJson);
+          reportResults.push({
+            file: `assets-src/${fileName}`,
+            id: cachedJson.meta.id,
+            status: 'cached',
+            hash,
+            durationMs: Date.now() - t0,
+          });
+          cachedCount++;
+          usedCache = true;
+          console.log(`[CACHE] ${fileName} -> ${cachedJson.meta.id}`);
+        } catch {
+          // Cache miss
         }
-        catalogItems.push(cachedJson);
-        reportResults.push({
-          file: `assets-src/${fileName}`,
-          id: cachedJson.meta.id,
-          status: 'cached',
-          hash,
-          durationMs: Date.now() - t0,
-        });
-        cachedCount++;
-        usedCache = true;
-        console.log(`[CACHE] ${fileName} -> ${cachedJson.meta.id}`);
-      } catch {
-        // Cache miss
       }
 
       if (usedCache) continue;
@@ -180,8 +277,8 @@ async function main() {
         const assetUrl = `http://127.0.0.1:${port}/assets-src/${encodedRel}?v=${hash.slice(0, 8)}`;
 
         const renderPromise = page.evaluate(
-          async ({ url, name }) => window.__renderAsset(url, name),
-          { url: assetUrl, name: fileName }
+          async ({ url, name, fast }) => window.__renderAsset(url, name, { fast }),
+          { url: assetUrl, name: fileName, fast: opts.fast }
         );
 
         const timeoutPromise = new Promise((_, reject) =>
@@ -190,6 +287,19 @@ async function main() {
 
         const rendered = await Promise.race([renderPromise, timeoutPromise]);
         const { meta, stats, files, gifFrames, gifSize } = rendered;
+
+        if (opts.fast) {
+          reportResults.push({
+            file: `assets-src/${fileName}`,
+            id: meta.id,
+            status: 'success',
+            hash,
+            durationMs: Date.now() - t0,
+          });
+          renderedCount++;
+          console.log(`[VALID] ${fileName} -> ${meta.id} (${Date.now() - t0}ms)`);
+          continue;
+        }
 
         const assetCacheFilesDir = path.join(cacheEntryDir, 'files');
         await fs.mkdir(assetCacheFilesDir, { recursive: true });

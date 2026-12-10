@@ -26,7 +26,7 @@ export function createCanvas(width, height) {
  * @param {number} [frameIndex=0]
  * @param {HTMLCanvasElement | OffscreenCanvas} [targetCanvas]
  */
-export function render2DFrame(asset, frameIndex = 0, targetCanvas = null) {
+export function render2DFrame(asset, frameIndex = 0, targetCanvas = null, clipName = null) {
   const { meta, render2D } = asset;
   const canvas = targetCanvas ?? createCanvas(meta.width, meta.height);
   if (canvas.width !== meta.width) canvas.width = meta.width;
@@ -41,7 +41,7 @@ export function render2DFrame(asset, frameIndex = 0, targetCanvas = null) {
   ctx.clearRect(0, 0, meta.width, meta.height);
   ctx.imageSmoothingEnabled = !meta.pixelArt;
 
-  const state = createFrameState(meta, frameIndex);
+  const state = createFrameState(meta, frameIndex, clipName);
   const helpers = create2DHelpers(ctx, meta);
   render2D(ctx, helpers, state);
 
@@ -50,15 +50,20 @@ export function render2DFrame(asset, frameIndex = 0, targetCanvas = null) {
 }
 
 /**
- * Gera uma spritesheet horizontal contendo todos os frames + JSON de metadados.
+ * Gera uma spritesheet contendo todos os frames + JSON de metadados.
+ * Quando `meta.clips` é definido, gera 1 linha por clip (idle, walk, attack, hit, etc.).
  *
  * @param {ReturnType<import('./contract.js').validateAsset>} asset
  */
 export function render2DSpritesheet(asset) {
   const { meta } = asset;
-  const totalFrames = meta.frames;
-  const sheetWidth = meta.width * totalFrames;
-  const sheetHeight = meta.height;
+  const clipEntries = meta.clips
+    ? Object.entries(meta.clips)
+    : [['default', { row: 0, frames: meta.frames, fps: meta.fps }]];
+
+  const maxFrames = Math.max(...clipEntries.map(([, cfg]) => cfg.frames));
+  const sheetWidth = meta.width * maxFrames;
+  const sheetHeight = meta.height * clipEntries.length;
 
   const sheetCanvas = createCanvas(sheetWidth, sheetHeight);
   const sheetCtx = sheetCanvas.getContext('2d');
@@ -67,20 +72,37 @@ export function render2DSpritesheet(asset) {
 
   const frameCanvas = createCanvas(meta.width, meta.height);
   const framesMeta = [];
-  const durationMs = Math.round(1000 / Math.max(1, meta.fps));
+  const clipsMeta = {};
 
-  for (let i = 0; i < totalFrames; i++) {
-    render2DFrame(asset, i, frameCanvas);
-    sheetCtx.drawImage(frameCanvas, i * meta.width, 0);
-    framesMeta.push({
-      index: i,
-      name: `${meta.id}_${String(i).padStart(3, '0')}`,
-      x: i * meta.width,
-      y: 0,
-      w: meta.width,
-      h: meta.height,
+  for (const [clipName, cfg] of clipEntries) {
+    const durationMs = Math.round(1000 / Math.max(1, cfg.fps));
+    const y = cfg.row * meta.height;
+
+    clipsMeta[clipName] = {
+      row: cfg.row,
+      y,
+      frames: cfg.frames,
+      fps: cfg.fps,
       durationMs,
-    });
+    };
+
+    for (let i = 0; i < cfg.frames; i++) {
+      render2DFrame(asset, i, frameCanvas, meta.clips ? clipName : null);
+      sheetCtx.drawImage(frameCanvas, i * meta.width, y);
+      framesMeta.push({
+        clip: clipName,
+        row: cfg.row,
+        index: i,
+        name: meta.clips
+          ? `${meta.id}_${clipName}_${String(i).padStart(3, '0')}`
+          : `${meta.id}_${String(i).padStart(3, '0')}`,
+        x: i * meta.width,
+        y,
+        w: meta.width,
+        h: meta.height,
+        durationMs,
+      });
+    }
   }
 
   const metadata = {
@@ -90,8 +112,9 @@ export function render2DSpritesheet(asset) {
     size: { w: sheetWidth, h: sheetHeight },
     frameSize: { w: meta.width, h: meta.height },
     fps: meta.fps,
-    totalFrames,
+    totalFrames: framesMeta.length,
     pixelArt: meta.pixelArt,
+    ...(meta.clips ? { clips: clipsMeta } : {}),
     frames: framesMeta,
   };
 
