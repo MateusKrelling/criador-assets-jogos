@@ -122,46 +122,46 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#649456', stroke: '#141118', lineWidth: 5 });
 
         // Esclera e pupila
-        c.save();
-        c.translate(-18, -4);
-        c.scale(1, blink);
+        ctx.save();
+        ctx.translate(-18, -4);
+        ctx.scale(1, blink);
         h.drawInkShape((p) => {
           p.arc(0, 0, 8, 0, Math.PI * 2);
         }, { fill: '#f5efd8', stroke: '#141118', lineWidth: 3 });
-        c.fillStyle = '#141118';
-        c.beginPath();
-        c.arc(2, 0, 4, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#ffffff';
-        c.beginPath();
-        c.arc(3.5, -1.5, 1.5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(2, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3.5, -1.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
-        c.save();
-        c.translate(18, -4);
-        c.scale(1, blink);
+        ctx.save();
+        ctx.translate(18, -4);
+        ctx.scale(1, blink);
         h.drawInkShape((p) => {
           p.arc(0, 0, 8, 0, Math.PI * 2);
         }, { fill: '#f5efd8', stroke: '#141118', lineWidth: 3 });
-        c.fillStyle = '#141118';
-        c.beginPath();
-        c.arc(-2, 0, 4, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#ffffff';
-        c.beginPath();
-        c.arc(-0.5, -1.5, 1.5, 0, Math.PI * 2);
-        c.fill();
-        c.restore();
+        ctx.fillStyle = '#141118';
+        ctx.beginPath();
+        ctx.arc(-2, 0, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-0.5, -1.5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
 
         // Boquinha fofa
-        c.strokeStyle = '#141118';
-        c.lineWidth = 3.5;
-        c.lineCap = 'round';
-        c.beginPath();
-        c.moveTo(-12, 8);
-        c.quadraticCurveTo(0, 13, 12, 8);
-        c.stroke();
+        ctx.strokeStyle = '#141118';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12, 8);
+        ctx.quadraticCurveTo(0, 13, 12, 8);
+        ctx.stroke();
       },
     })
     // Chapéu de cogumelo vermelho/musgo na cabeça
@@ -181,12 +181,12 @@ export function render2D(ctx, helpers, state) {
         }, { fill: '#b83d35', stroke: '#141118', lineWidth: 5 });
 
         // Pintinhas creme e musgo
-        c.fillStyle = '#f2e8cf';
-        c.beginPath();
-        c.ellipse(-14, -12, 6, 4.5, -0.3, 0, Math.PI * 2);
-        c.ellipse(15, -10, 5, 4, 0.3, 0, Math.PI * 2);
-        c.ellipse(2, -20, 4.5, 3, 0, 0, Math.PI * 2);
-        c.fill();
+        ctx.fillStyle = '#f2e8cf';
+        ctx.beginPath();
+        ctx.ellipse(-14, -12, 6, 4.5, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(15, -10, 5, 4, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(2, -20, 4.5, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
 
         // Detalhe de musgo na borda
         h.drawInkShape((p) => {
