@@ -169,5 +169,5 @@ export function render2D(ctx, helpers, state) {
   rig.setPose('armFront', { rotation: -0.22 + follow * 0.05 });
   rig.setPose('lantern', { rotation: 0.22 + lanternSwing * 0.14 });
 
-  rig.render();
+  rig.render(ctx, helpers, state);
 }
