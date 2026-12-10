@@ -1,104 +1,144 @@
 export const meta = {
   id: 'inimigo-limo-ds',
-  name: 'Limo Fúngico',
+  name: 'Limo Ácido (Don\'t Starve)',
+  category: 'characters',
   type: '2d',
   width: 256,
   height: 256,
+  pixelArt: false,
   animated: true,
-  frames: 16,
   fps: 16,
-  pixelArt: false
+  frames: 16,
+  tags: ['bosque-dos-esporos', 'enemy', 'slime', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Limo Ácido do Poço em estilo autêntico Don\'t Starve: massa orgânica hachurada 0.16, pseudópodes preenchidos e olhos assimétricos.',
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const t = state.t;
-  const bounce = Math.abs(Math.sin(t * Math.PI * 2));
-  const squashX = 1 + (1 - bounce) * 0.16;
-  const stretchY = 1 - (1 - bounce) * 0.14;
 
-  const rig = helpers.createRig2D({ x: 128, y: 150 });
+  const a = state.t * Math.PI * 2;
+  const squish = Math.sin(a);
+  const wobble = Math.cos(a);
+  const blink = state.t > 0.87 && state.t < 0.95 ? 0.15 : 1;
 
-  // Corpo gelatinoso
-  rig.addBone('root', {
-    id: 'slime',
-    x: 0,
-    y: 10 - bounce * 18,
-    zIndex: 2,
-    draw(pCtx, h) {
-      h.drawInkShape((p) => {
-        p.moveTo(-38, 12);
-        p.quadraticCurveTo(-42, -26, 0, -30);
-        p.quadraticCurveTo(42, -26, 38, 12);
-        p.quadraticCurveTo(0, 20, -38, 12);
-        p.closePath();
-      }, {
-        fill: '#4d9e6b',
-        stroke: '#102619',
-        lineWidth: 4.5,
-        shadowColor: '#2c6642',
-        highlightColor: '#7ed49d'
-      });
+  const INK = '#141118';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
+  const SLIME_MAIN = '#5b7047';
+  const SLIME_DARK = '#3d4d2f';
+  const SLIME_BUBBLE = '#829c68';
+  const EYE_WHITE = '#f2ebd9';
 
-      // Olhos
-      h.drawInkShape((p) => {
-        p.arc(-12, -4, 4.5, 0, Math.PI * 2);
-      }, { fill: '#fef08a', stroke: '#102619', lineWidth: 2.5 });
-      h.drawInkShape((p) => {
-        p.arc(12, -4, 4.5, 0, Math.PI * 2);
-      }, { fill: '#fef08a', stroke: '#102619', lineWidth: 2.5 });
-
-      // Bolhas internas
-      h.drawInkShape((p) => {
-        p.arc(-20, 4, 3.5, 0, Math.PI * 2);
-      }, { fill: '#86efac', stroke: '#102619', lineWidth: 1.5 });
-      h.drawInkShape((p) => {
-        p.arc(22, 2, 4, 0, Math.PI * 2);
-      }, { fill: '#86efac', stroke: '#102619', lineWidth: 1.5 });
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const h = y1 - y0;
+    const w = x1 - x0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
     }
-  });
-
-  // Cogumelo no topo
-  rig.addBone('slime', {
-    id: 'mushroom',
-    x: 4,
-    y: -30,
-    zIndex: 3,
-    draw(pCtx, h) {
-      // Caule
-      h.drawInkShape((p) => {
-        p.rect(-5, -10, 10, 14, 3);
-      }, { fill: '#e7e5e4', stroke: '#102619', lineWidth: 3 });
-      // Chapéu
-      h.drawInkShape((p) => {
-        p.moveTo(-18, -8);
-        p.quadraticCurveTo(0, -28, 18, -8);
-        p.closePath();
-      }, {
-        fill: '#dc2626',
-        stroke: '#102619',
-        lineWidth: 3.5,
-        highlightColor: '#f87171'
-      });
-      // Pintas
-      h.drawInkShape((p) => {
-        p.arc(-6, -14, 2.5, 0, Math.PI * 2);
-      }, { fill: '#fef2f2', stroke: '#102619', lineWidth: 1.5 });
-      h.drawInkShape((p) => {
-        p.arc(6, -12, 2, 0, Math.PI * 2);
-      }, { fill: '#fef2f2', stroke: '#000', lineWidth: 1.5 });
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
     }
-  });
+    c.restore();
+  }
 
-  rig.setPose({
-    slime: {
-      y: 10 - bounce * 18,
-      scaleX: squashX,
-      scaleY: stretchY
-    },
-    mushroom: {
-      rotation: Math.sin(t * Math.PI * 2) * 0.12
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 2.8) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
     }
-  });
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  // Sombra
+  ctx.save();
+  ctx.translate(128, 214);
+  ctx.scale(1 + squish * 0.05, 1);
+  inkPath(ctx, (c) => {
+    c.moveTo(-54, 0);
+    c.bezierCurveTo(-30, -8, 32, -8, 54, 0);
+    c.bezierCurveTo(32, 9, -30, 9, -54, 0);
+  }, 'rgba(20, 17, 24, 0.28)', null, 0);
+  ctx.restore();
+
+  const rig = helpers.createRig2D({ x: 128, y: 204 });
+
+  rig
+    .addBone('root', {
+      id: 'blob',
+      x: 0,
+      y: 0,
+      scaleX: 1 + squish * 0.06,
+      scaleY: 1 - squish * 0.06,
+      draw: (c) => {
+        // Pseudópodes laterais preenchidos
+        inkPath(c, (p) => {
+          p.moveTo(-36, -12);
+          p.quadraticCurveTo(-56, -24 + wobble * 4, -52, -4);
+          p.quadraticCurveTo(-48, 8, -32, 4);
+          p.closePath();
+        }, SLIME_DARK, INK, 2.6);
+
+        inkPath(c, (p) => {
+          p.moveTo(36, -14);
+          p.quadraticCurveTo(58, -28 - wobble * 4, 54, -6);
+          p.quadraticCurveTo(48, 8, 32, 4);
+          p.closePath();
+        }, SLIME_DARK, INK, 2.6);
+
+        // Corpo gelatinoso principal
+        const blobPath = (p) => {
+          p.moveTo(-42, 0);
+          p.bezierCurveTo(-46, -42, -24, -68, 0, -68);
+          p.bezierCurveTo(26, -68, 46, -42, 42, 0);
+          p.bezierCurveTo(44, 12, -44, 12, -42, 0);
+          p.closePath();
+        };
+        inkPath(c, blobPath, SLIME_MAIN, INK, 3.0);
+        drawHatch(c, blobPath, -48, -70, 48, 14, 6.5, false);
+
+        // Bolhas internas
+        inkPath(c, (p) => { p.arc(-16, -24, 6, 0, Math.PI * 2); }, SLIME_BUBBLE, INK, 1.8);
+        inkPath(c, (p) => { p.arc(20, -18, 4.5, 0, Math.PI * 2); }, SLIME_BUBBLE, INK, 1.8);
+        inkPath(c, (p) => { p.arc(4, -12, 3.5, 0, Math.PI * 2); }, SLIME_BUBBLE, INK, 1.6);
+
+        // Olhos assimétricos expressivos
+        inkPath(c, (p) => {
+          p.ellipse(-12, -40, 7.2, 7.2 * blink, 0, 0, Math.PI * 2);
+        }, EYE_WHITE, INK, 2.2);
+        inkPath(c, (p) => {
+          p.ellipse(11, -37, 5.6, 5.6 * blink, 0, 0, Math.PI * 2);
+        }, EYE_WHITE, INK, 2.2);
+
+        if (blink > 0.3) {
+          inkPath(c, (p) => { p.arc(-11, -39, 2.4, 0, Math.PI * 2); }, INK, null, 0);
+          inkPath(c, (p) => { p.arc(11, -36, 2.0, 0, Math.PI * 2); }, INK, null, 0);
+        }
+      },
+    });
+
   rig.render(ctx, helpers, state);
 }
