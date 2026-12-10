@@ -10,7 +10,7 @@ export const meta = {
   pixelArt: false,
 };
 
-export function render(ctx, helpers, state) {
+export function render2D(ctx, helpers, state) {
     const t = state && typeof state.progress === 'number'
       ? state.progress * Math.PI * 2
       : ((state && state.frame ? state.frame : 0) / 16) * Math.PI * 2;
