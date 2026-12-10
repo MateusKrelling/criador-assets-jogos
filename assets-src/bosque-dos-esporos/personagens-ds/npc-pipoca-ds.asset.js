@@ -143,5 +143,5 @@ export function render2D(ctx, helpers, state) {
   rig.setPose('armBack', { rotation: -0.14 + follow * 0.08 });
   rig.setPose('armFront', { rotation: 0.14 - follow * 0.08 });
 
-  rig.render();
+  rig.render(ctx, helpers, state);
 }
