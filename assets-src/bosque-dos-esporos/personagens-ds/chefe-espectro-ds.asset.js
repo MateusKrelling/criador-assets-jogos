@@ -1,6 +1,6 @@
 export const meta = {
   id: 'chefe-espectro-ds',
-  name: 'Espectro das Raízes Profundas (Don\'t Starve)',
+  name: 'Espectro das Raízes Profundas',
   category: 'characters',
   type: '2d',
   width: 256,
@@ -9,161 +9,205 @@ export const meta = {
   animated: true,
   fps: 16,
   frames: 16,
-  tags: ['dont-starve', 'ink-cel', 'spine2d', 'boss', 'specter', 'bosque-dos-esporos'],
-  description: 'Espectro das Raízes Profundas: aparição colossal com galhada de raízes afiadas, mandíbula brilhante e manto esfarrapado.',
+  tags: ['bosque-dos-esporos', 'boss', 'wraith', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Espectro das Raízes Profundas: manto de raízes flutuante, crânio com chifres de galhos e olhos espectrais.',
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-
   const a = (state && typeof state.t === 'number' ? state.t : 0) * Math.PI * 2;
-  const floatY = Math.sin(a) * 6;
-  const sway = Math.cos(a);
+  const hover = Math.sin(a);
+  const follow = Math.sin(a - 0.65);
   const pulse = 0.5 + 0.5 * Math.sin(a * 2);
 
   const INK = '#141118';
-  const HATCH = 'rgba(18, 15, 20, 0.18)';
-  const CLOAK_DARK = '#1e2c2e';
-  const CLOAK_MID = '#2f4547';
-  const WOOD_DARK = '#3a2e28';
-  const WOOD_LIGHT = '#59483e';
-  const SPECTRAL = '#4dffdf';
-  const SPECTRAL_CORE = '#d4fff7';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
 
-  const drawInk = (pathFn, opts) => helpers.drawInkShape(pathFn, {
-    stroke: INK,
-    lineWidth: 3.2,
-    hatchColor: HATCH,
-    hatchStep: 7,
-    ...opts,
-  });
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const w = x1 - x0;
+    const h = y1 - y0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
+    }
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
 
-  // Sombra etérea no chão
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 3.0) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  const CLOAK_DARK = '#1b1d26';
+  const CLOAK_MID = '#2d3140';
+  const BONE_COLOR = '#cfc7b4';
+  const EYE_GLOW = '#52ffe8';
+
+  // Sombra espectral no chão
   ctx.save();
-  ctx.translate(128, 224);
-  ctx.scale(1 - floatY * 0.015, 1);
-  drawInk((p) => {
-    p.ellipse(0, 0, 68, 15, 0, 0, Math.PI * 2);
-  }, { fill: 'rgba(12, 24, 22, 0.38)', stroke: null, lineWidth: 0, hatch: true });
+  ctx.translate(128, 226);
+  ctx.scale(1 - hover * 0.08, 1);
+  inkPath(ctx, (c) => {
+    c.ellipse(0, 0, 68, 14, 0, 0, Math.PI * 2);
+  }, 'rgba(20, 17, 24, 0.28)', null, 0);
+  drawHatch(ctx, (c) => {
+    c.ellipse(0, 0, 66, 12, 0, 0, Math.PI * 2);
+  }, -68, -14, 68, 14, 6, false);
   ctx.restore();
 
-  const rig = helpers.createRig2D({
-    id: 'chefe-espectro-rig',
-    x: 128,
-    y: 128 + floatY,
-    bones: [
-      // Manto esfarrapado flutuante
-      {
-        id: 'cloak',
-        x: 0,
-        y: 12,
-        rot: sway * 0.04,
-        z: 1,
-        draw: () => {
-          drawInk((p) => {
-            p.moveTo(-26, -34);
-            p.bezierCurveTo(-54, 10, -68, 54, -56, 86);
-            p.lineTo(-34, 68);
-            p.lineTo(-18, 92);
-            p.lineTo(0, 72);
-            p.lineTo(18, 92);
-            p.lineTo(36, 68);
-            p.lineTo(56, 86);
-            p.bezierCurveTo(68, 54, 54, 10, 26, -34);
-            p.closePath();
-          }, { fill: CLOAK_MID, lineWidth: 3.4, hatch: true });
+  const rig = helpers.createRig2D({ x: 128, y: 210 });
 
-          // Núcleo espectral no peito
-          drawInk((p) => {
-            p.moveTo(0, -14);
-            p.lineTo(14, 4);
-            p.lineTo(0, 24);
-            p.lineTo(-14, 4);
-            p.closePath();
-          }, { fill: SPECTRAL, lineWidth: 2.4, hatch: false });
-          ctx.save();
-          ctx.fillStyle = SPECTRAL_CORE;
-          ctx.beginPath();
-          ctx.arc(0, 4, 5 + pulse * 2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        },
+  rig
+    .addBone('root', {
+      id: 'cloak',
+      x: 0,
+      y: -74,
+      zIndex: 1,
+      draw: (c) => {
+        const cloakShape = (p) => {
+          p.moveTo(-26, -42);
+          p.bezierCurveTo(-48, -10, -56, 36, -64, 72);
+          p.lineTo(-34, 58);
+          p.lineTo(-18, 78);
+          p.lineTo(0, 60);
+          p.lineTo(22, 80);
+          p.lineTo(40, 56);
+          p.lineTo(64, 70);
+          p.bezierCurveTo(54, 34, 46, -10, 26, -42);
+          p.closePath();
+        };
+        inkPath(c, cloakShape, CLOAK_MID, INK, 3.4);
+        drawHatch(c, cloakShape, -66, -44, 66, 82, 6, true);
+
+        // Costelas espectrais
+        for (let i = 0; i < 3; i++) {
+          const ry = -16 + i * 14;
+          inkPath(c, (p) => {
+            p.moveTo(-18, ry);
+            p.quadraticCurveTo(0, ry + 8, 18, ry);
+          }, null, BONE_COLOR, 3.2);
+        }
       },
-
-      // Braços longos com garras de raiz afiadas
-      ...[-1, 1].map((side) => ({
-        id: `arm-${side}`,
-        x: side * 28,
-        y: -14,
-        rot: side * (0.25 + Math.sin(a + side) * 0.12),
-        z: 2,
-        draw: () => {
-          drawInk((p) => {
-            p.moveTo(0, -6);
-            p.bezierCurveTo(side * 28, 4, side * 44, 24, side * 52, 48);
-            p.lineTo(side * 66, 68);
-            p.lineTo(side * 48, 56);
-            p.lineTo(side * 54, 74);
-            p.lineTo(side * 40, 56);
-            p.lineTo(side * 38, 72);
-            p.lineTo(side * 30, 46);
-            p.bezierCurveTo(side * 20, 26, side * 10, 14, 0, 8);
-            p.closePath();
-          }, { fill: WOOD_DARK, lineWidth: 3, hatch: true });
-        },
-      })),
-
-      // Crânio de madeira + Galhada colossal de raízes afiadas
-      {
-        id: 'head',
-        x: 0,
-        y: -38,
-        rot: sway * 0.05,
-        z: 3,
-        draw: () => {
-          // Galhada de raízes afiadas
-          [-1, 1].forEach((side) => {
-            drawInk((p) => {
-              p.moveTo(side * 12, -16);
-              p.bezierCurveTo(side * 34, -34, side * 54, -56, side * 68, -74);
-              p.lineTo(side * 52, -48);
-              p.lineTo(side * 76, -42);
-              p.lineTo(side * 46, -32);
-              p.lineTo(side * 58, -14);
-              p.lineTo(side * 24, -12);
-              p.closePath();
-            }, { fill: WOOD_DARK, lineWidth: 3, hatch: true });
-          });
-
-          // Máscara / Crânio retorcido
-          drawInk((p) => {
-            p.moveTo(0, -28);
-            p.bezierCurveTo(26, -24, 28, 6, 16, 22);
-            p.lineTo(8, 32);
-            p.lineTo(-8, 32);
-            p.lineTo(-16, 22);
-            p.bezierCurveTo(-28, 6, -26, -24, 0, -28);
-            p.closePath();
-          }, { fill: WOOD_LIGHT, lineWidth: 3.4, hatch: true });
-
-          // Olhos vazios brilhantes
-          [-10, 10].forEach((ex) => {
-            drawInk((p) => {
-              p.ellipse(ex, -4, 6, 8, ex < 0 ? -0.2 : 0.2, 0, Math.PI * 2);
-            }, { fill: SPECTRAL, lineWidth: 2.2, hatch: false });
-          });
-
-          // Mandíbula aberta brilhante
-          drawInk((p) => {
-            p.moveTo(-10, 14);
-            p.lineTo(10, 14);
-            p.lineTo(6, 26);
-            p.lineTo(-6, 26);
-            p.closePath();
-          }, { fill: CLOAK_DARK, lineWidth: 2.2, hatch: false });
-        },
+    })
+    .addBone('cloak', {
+      id: 'armL',
+      x: -28,
+      y: -28,
+      zIndex: 0,
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, -6);
+          p.bezierCurveTo(-36, -10, -58, 18, -68, 46);
+          p.lineTo(-54, 48);
+          p.bezierCurveTo(-44, 24, -26, 6, 0, 8);
+          p.closePath();
+        }, CLOAK_DARK, INK, 3.0);
+        // Garras
+        inkPath(c, (p) => {
+          p.moveTo(-64, 44); p.lineTo(-74, 62); p.lineTo(-58, 50);
+          p.moveTo(-58, 46); p.lineTo(-62, 64); p.lineTo(-50, 48);
+        }, BONE_COLOR, INK, 2.2);
       },
-    ],
+    })
+    .addBone('cloak', {
+      id: 'armR',
+      x: 28,
+      y: -28,
+      zIndex: 2,
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(0, -6);
+          p.bezierCurveTo(36, -10, 58, 18, 68, 46);
+          p.lineTo(54, 48);
+          p.bezierCurveTo(44, 24, 26, 6, 0, 8);
+          p.closePath();
+        }, CLOAK_DARK, INK, 3.0);
+        inkPath(c, (p) => {
+          p.moveTo(64, 44); p.lineTo(74, 62); p.lineTo(58, 50);
+          p.moveTo(58, 46); p.lineTo(62, 64); p.lineTo(50, 48);
+        }, BONE_COLOR, INK, 2.2);
+      },
+    })
+    .addBone('cloak', {
+      id: 'head',
+      x: 0,
+      y: -52,
+      zIndex: 3,
+      draw: (c) => {
+        // Chifres de galhos retorcidos
+        inkPath(c, (p) => {
+          p.moveTo(-18, -22);
+          p.bezierCurveTo(-38, -42, -52, -64, -42, -82);
+          p.bezierCurveTo(-36, -64, -24, -46, -10, -28);
+          p.closePath();
+        }, CLOAK_DARK, INK, 2.8);
+        inkPath(c, (p) => {
+          p.moveTo(18, -22);
+          p.bezierCurveTo(38, -42, 52, -64, 42, -82);
+          p.bezierCurveTo(36, -64, 24, -46, 10, -28);
+          p.closePath();
+        }, CLOAK_DARK, INK, 2.8);
+
+        // Crânio
+        const skullShape = (p) => {
+          p.moveTo(-26, -24);
+          p.bezierCurveTo(-32, 0, -22, 22, -12, 30);
+          p.lineTo(12, 30);
+          p.bezierCurveTo(22, 22, 32, 0, 26, -24);
+          p.bezierCurveTo(14, -36, -14, -36, -26, -24);
+          p.closePath();
+        };
+        inkPath(c, skullShape, BONE_COLOR, INK, 3.4);
+        drawHatch(c, skullShape, -32, -36, 32, 32, 6, false);
+
+        // Órbitas e olhos espectrais
+        inkPath(c, (p) => { p.arc(-11, -2, 7.5, 0, Math.PI * 2); }, INK, null, 0);
+        inkPath(c, (p) => { p.arc(11, -2, 7.5, 0, Math.PI * 2); }, INK, null, 0);
+        inkPath(c, (p) => { p.arc(-11, -2, 3.2 + pulse * 1.1, 0, Math.PI * 2); }, EYE_GLOW, null, 0);
+        inkPath(c, (p) => { p.arc(11, -2, 3.2 + pulse * 1.1, 0, Math.PI * 2); }, EYE_GLOW, null, 0);
+
+        // Dentes
+        for (let tx = -8; tx <= 8; tx += 5.5) {
+          inkPath(c, (p) => { p.rect(tx - 1.5, 22, 3, 7); }, BONE_COLOR, INK, 1.5);
+        }
+      },
+    });
+
+  rig.setPose({
+    cloak: { y: -74 + hover * 8, rot: hover * 0.03 },
+    armL: { rot: -0.12 + follow * 0.18 },
+    armR: { rot: 0.12 - follow * 0.18 },
+    head: { y: -52 + follow * 3, rot: -hover * 0.04 },
   });
 
   rig.render(ctx, helpers, state);
