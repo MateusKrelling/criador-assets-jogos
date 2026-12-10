@@ -1,6 +1,6 @@
 export const meta = {
   id: 'chefe-golem-ds',
-  name: 'Golem de Pedra e Musgo (Don\'t Starve)',
+  name: 'Golem Colossal de Musgo e Pedra',
   category: 'characters',
   type: '2d',
   width: 256,
@@ -9,184 +9,187 @@ export const meta = {
   animated: true,
   fps: 16,
   frames: 16,
-  tags: ['dont-starve', 'ink-cel', 'spine2d', 'boss', 'golem', 'bosque-dos-esporos'],
-  description: 'Golem de Pedra e Musgo: colosso de rocha rachada com musgo, braços enormes articulados e runas/olhos âmbar intimidadores.',
+  tags: ['bosque-dos-esporos', 'boss', 'golem', 'dont-starve', 'rigged', 'ink', 'hatching'],
+  description: 'Golem Colossal de Musgo e Pedra: corpo maciço de rocha rachada, musgo espesso, runas brilhantes e punhos gigantes.',
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-
   const a = (state && typeof state.t === 'number' ? state.t : 0) * Math.PI * 2;
-  const stomp = Math.sin(a);
-  const sway = Math.cos(a);
+  const breath = Math.sin(a);
+  const follow = Math.sin(a - 0.65);
   const pulse = 0.5 + 0.5 * Math.sin(a * 2);
 
   const INK = '#141118';
-  const HATCH = 'rgba(18, 15, 20, 0.18)';
-  const STONE_DARK = '#3d3c3a';
-  const STONE_MID = '#5c5a55';
-  const STONE_LIGHT = '#7a776f';
-  const MOSS_DARK = '#344729';
-  const MOSS_MID = '#4d693b';
-  const AMBER = '#ff9d2e';
-  const AMBER_CORE = '#ffe699';
+  const HATCH = 'rgba(18, 15, 20, 0.16)';
 
-  const drawInk = (pathFn, opts) => helpers.drawInkShape(pathFn, {
-    stroke: INK,
-    lineWidth: 3.4,
-    hatchColor: HATCH,
-    hatchStep: 7,
-    ...opts,
-  });
+  function drawHatch(c, clipFn, x0, y0, x1, y1, step = 7, cross = false) {
+    c.save();
+    c.beginPath();
+    clipFn(c);
+    c.clip();
+    c.strokeStyle = HATCH;
+    c.lineWidth = 0.85;
+    c.lineCap = 'round';
+    const w = x1 - x0;
+    const h = y1 - y0;
+    c.beginPath();
+    for (let d = -h; d < w + h; d += step) {
+      c.moveTo(x0 + d, y0);
+      c.lineTo(x0 + d - h * 0.65, y1);
+    }
+    c.stroke();
+    if (cross) {
+      c.beginPath();
+      for (let d = -h; d < w + h; d += step * 1.6) {
+        c.moveTo(x0 + d, y1);
+        c.lineTo(x0 + d - h * 0.45, y0);
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
 
-  // Sombra pesada no chão
+  function inkPath(c, pathFn, fill, stroke = INK, lw = 3.0) {
+    c.save();
+    c.beginPath();
+    pathFn(c);
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill();
+    }
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = lw;
+      c.lineJoin = 'round';
+      c.lineCap = 'round';
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  const STONE_LIGHT = '#7a7d78';
+  const STONE_DARK = '#4d504c';
+  const MOSS = '#486b3a';
+  const RUNE_GLOW = '#ffb833';
+
+  // Sombra pesada
   ctx.save();
-  ctx.translate(128, 224);
-  ctx.scale(1 + stomp * 0.04, 1);
-  drawInk((p) => {
-    p.ellipse(0, 0, 86, 18, 0, 0, Math.PI * 2);
-  }, { fill: 'rgba(18, 16, 14, 0.48)', stroke: null, lineWidth: 0, hatch: true });
+  ctx.translate(128, 228);
+  ctx.scale(1 - breath * 0.03, 1);
+  inkPath(ctx, (c) => {
+    c.ellipse(0, 0, 88, 18, 0, 0, Math.PI * 2);
+  }, 'rgba(20, 17, 24, 0.38)', null, 0);
+  drawHatch(ctx, (c) => {
+    c.ellipse(0, 0, 86, 16, 0, 0, Math.PI * 2);
+  }, -88, -18, 88, 18, 6, false);
   ctx.restore();
 
-  const rig = helpers.createRig2D({
-    id: 'chefe-golem-rig',
-    x: 128,
-    y: 132 + stomp * 4,
-    bones: [
-      // Pernas maciças de pedra
-      ...[-1, 1].map((side) => ({
-        id: `leg-${side}`,
-        x: side * 30,
-        y: 52,
-        rot: side * 0.04,
-        z: 1,
-        draw: () => {
-          drawInk((p) => {
-            p.moveTo(-18, -10);
-            p.lineTo(18, -10);
-            p.lineTo(22, 38);
-            p.lineTo(-22, 38);
-            p.closePath();
-          }, { fill: STONE_DARK, lineWidth: 3.4, hatch: true });
-        },
-      })),
+  const rig = helpers.createRig2D({ x: 128, y: 224 });
 
-      // Torso colossal de rocha rachada + musgo + runas âmbar
-      {
-        id: 'torso',
-        x: 0,
-        y: 0,
-        rot: sway * 0.025,
-        z: 2,
-        draw: () => {
-          drawInk((p) => {
-            p.moveTo(-58, -48);
-            p.lineTo(0, -58);
-            p.lineTo(58, -48);
-            p.lineTo(48, 26);
-            p.lineTo(26, 56);
-            p.lineTo(-26, 56);
-            p.lineTo(-48, 26);
-            p.closePath();
-          }, { fill: STONE_MID, lineWidth: 3.8, hatch: true });
-
-          // Placas de musgo nos ombros
-          [-1, 1].forEach((side) => {
-            drawInk((p) => {
-              p.moveTo(side * 16, -54);
-              p.bezierCurveTo(side * 42, -56, side * 60, -40, side * 56, -18);
-              p.lineTo(side * 34, -22);
-              p.lineTo(side * 22, -38);
-              p.closePath();
-            }, { fill: MOSS_MID, lineWidth: 2.8, hatch: true });
-          });
-
-          // Runa âmbar intimidadora no peito
-          drawInk((p) => {
-            p.moveTo(0, -16);
-            p.lineTo(14, 4);
-            p.lineTo(0, 26);
-            p.lineTo(-14, 4);
-            p.closePath();
-          }, { fill: AMBER, lineWidth: 2.6, hatch: false });
-          ctx.save();
-          ctx.fillStyle = AMBER_CORE;
-          ctx.beginPath();
-          ctx.arc(0, 4, 4.5 + pulse * 1.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        },
+  rig
+    .addBone('root', { id: 'pelvis', x: 0, y: -42 })
+    .addBone('pelvis', {
+      id: 'legL',
+      x: -26,
+      y: 0,
+      zIndex: 0,
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(-16, -6); p.lineTo(16, -6); p.lineTo(20, 42); p.lineTo(-20, 42); p.closePath();
+        }, STONE_DARK, INK, 3.4);
       },
-
-      // Cabeça afundada entre os ombros com olhos âmbar
-      {
-        id: 'head',
-        x: 0,
-        y: -46,
-        rot: sway * 0.03,
-        z: 3,
-        draw: () => {
-          drawInk((p) => {
-            p.moveTo(-24, -22);
-            p.lineTo(24, -22);
-            p.lineTo(28, 12);
-            p.lineTo(-28, 12);
-            p.closePath();
-          }, { fill: STONE_LIGHT, lineWidth: 3.4, hatch: true });
-
-          // Visor sombrio e olhos âmbar
-          drawInk((p) => {
-            p.rect(-18, -8, 36, 10);
-          }, { fill: INK, lineWidth: 2, hatch: false });
-
-          [-9, 9].forEach((ex) => {
-            ctx.save();
-            ctx.fillStyle = AMBER;
-            ctx.beginPath();
-            ctx.arc(ex, -3, 3.6 + pulse * 0.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          });
-        },
+    })
+    .addBone('pelvis', {
+      id: 'legR',
+      x: 26,
+      y: 0,
+      zIndex: 0,
+      draw: (c) => {
+        inkPath(c, (p) => {
+          p.moveTo(-16, -6); p.lineTo(16, -6); p.lineTo(20, 42); p.lineTo(-20, 42); p.closePath();
+        }, STONE_DARK, INK, 3.4);
       },
+    })
+    .addBone('pelvis', {
+      id: 'torso',
+      x: 0,
+      y: -52,
+      zIndex: 1,
+      draw: (c) => {
+        const torsoShape = (p) => {
+          p.moveTo(-58, -48);
+          p.lineTo(58, -48);
+          p.lineTo(44, 46);
+          p.lineTo(-44, 46);
+          p.closePath();
+        };
+        inkPath(c, torsoShape, STONE_LIGHT, INK, 3.8);
+        drawHatch(c, torsoShape, -60, -50, 60, 48, 7, true);
 
-      // Braços enormes pesados articulados
-      ...[-1, 1].map((side) => ({
-        id: `arm-${side}`,
-        x: side * 56,
-        y: -28,
-        rot: side * (0.12 + stomp * 0.1),
-        z: 4,
-        draw: () => {
-          // Braço superior
-          drawInk((p) => {
-            p.moveTo(-14, -14);
-            p.lineTo(14, -14);
-            p.lineTo(side * 22, 34);
-            p.lineTo(-side * 12, 34);
-            p.closePath();
-          }, { fill: STONE_MID, lineWidth: 3.4, hatch: true });
+        // Musgo nos ombros
+        inkPath(c, (p) => {
+          p.moveTo(-60, -48); p.quadraticCurveTo(-30, -58, -12, -44);
+          p.quadraticCurveTo(-36, -32, -56, -34); p.closePath();
+        }, MOSS, INK, 2.6);
+        inkPath(c, (p) => {
+          p.moveTo(60, -48); p.quadraticCurveTo(30, -58, 12, -44);
+          p.quadraticCurveTo(36, -32, 56, -34); p.closePath();
+        }, MOSS, INK, 2.6);
 
-          // Punho colossal
-          drawInk((p) => {
-            p.moveTo(-22, 30);
-            p.lineTo(22, 30);
-            p.lineTo(26, 78);
-            p.lineTo(-26, 78);
-            p.closePath();
-          }, { fill: STONE_DARK, lineWidth: 3.6, hatch: true });
+        // Núcleo rúnico brilhante
+        inkPath(c, (p) => { p.arc(0, -6, 12 + pulse * 1.5, 0, Math.PI * 2); }, RUNE_GLOW, INK, 2.8);
+      },
+    })
+    .addBone('torso', {
+      id: 'armL',
+      x: -58,
+      y: -32,
+      zIndex: 2,
+      draw: (c) => {
+        const armShape = (p) => {
+          p.moveTo(-16, -12); p.lineTo(10, -12); p.lineTo(6, 78); p.lineTo(-26, 78); p.closePath();
+        };
+        inkPath(c, armShape, STONE_DARK, INK, 3.6);
+        drawHatch(c, armShape, -28, -14, 12, 80, 7, false);
+      },
+    })
+    .addBone('torso', {
+      id: 'armR',
+      x: 58,
+      y: -32,
+      zIndex: 2,
+      draw: (c) => {
+        const armShape = (p) => {
+          p.moveTo(-10, -12); p.lineTo(16, -12); p.lineTo(26, 78); p.lineTo(-6, 78); p.closePath();
+        };
+        inkPath(c, armShape, STONE_LIGHT, INK, 3.6);
+        drawHatch(c, armShape, -12, -14, 28, 80, 7, false);
+      },
+    })
+    .addBone('torso', {
+      id: 'head',
+      x: 0,
+      y: -58,
+      zIndex: 3,
+      draw: (c) => {
+        const headShape = (p) => {
+          p.moveTo(-28, -28); p.lineTo(28, -28); p.lineTo(24, 18); p.lineTo(-24, 18); p.closePath();
+        };
+        inkPath(c, headShape, STONE_LIGHT, INK, 3.6);
+        drawHatch(c, headShape, -30, -30, 30, 20, 6, false);
+        // Fenda de olho brilhante
+        inkPath(c, (p) => { p.rect(-16, -8, 32, 7); }, INK, null, 0);
+        inkPath(c, (p) => { p.rect(-10, -6.5, 20, 4); }, RUNE_GLOW, null, 0);
+      },
+    });
 
-          // Musgo no punho
-          drawInk((p) => {
-            p.moveTo(-18, 30);
-            p.lineTo(12, 30);
-            p.lineTo(6, 44);
-            p.lineTo(-14, 42);
-            p.closePath();
-          }, { fill: MOSS_DARK, lineWidth: 2.2, hatch: false });
-        },
-      })),
-    ],
+  rig.setPose({
+    pelvis: { y: -42 + breath * 3 },
+    torso: { y: -52 + breath * 2, rot: breath * 0.02 },
+    armL: { rot: 0.06 + follow * 0.1 },
+    armR: { rot: -0.06 - follow * 0.1 },
+    head: { y: -58 + follow * 1.5 },
   });
 
   rig.render(ctx, helpers, state);
