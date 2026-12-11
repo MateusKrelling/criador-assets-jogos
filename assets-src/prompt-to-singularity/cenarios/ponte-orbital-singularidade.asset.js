@@ -1,125 +1,111 @@
-import { PALETTE, px, drawDither, drawPixelBorder, drawPixelCircle } from '../palette.js';
+import {
+  PALETTE,
+  bayerGlow,
+  drawPixelCircle,
+  drawPixelRing,
+  fillPoly,
+  iso,
+  isoBox,
+  isoCheckerFloor,
+  isoHologramCube,
+  isoScreen,
+  pixelLine,
+  px,
+} from '../palette.js';
 
 export const meta = {
   id: 'ponte-orbital-singularidade',
-  name: 'Cenário: Ponte Orbital da Singularidade (Endgame)',
-  category: 'backgrounds',
+  name: 'Ponte Orbital da Singularidade Isométrica',
   type: '2d',
-  width: 320,
-  height: 180,
+  width: 480,
+  height: 270,
   pixelArt: true,
   animated: true,
-  fps: 8,
+  fps: 6,
   frames: 8,
-  tags: ['pixel-art', 'background', 'scifi', 'space', 'command-center', 'endgame', 'animated'],
-  description: 'Ponte de comando espacial de data center orbital com janela panorâmica para planeta ciano, racks de LEDs pulsantes e monitores.',
+  tags: ['cenario', 'isometrico', 'orbital', 'singularidade', 'pixel-art'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const f = state.frameIndex;
+  const W = 480;
+  const H = 270;
+  const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
+  const ox = 240;
+  const oy = 128;
 
-  // Fundo espacial pela janela panorâmica
-  px(ctx, 24, 34, 272, 76, '#071a33');
-  drawDither(ctx, 24, 34, 272, 76, '#0a2b52', '#071a33', 0.25);
-
-  // Estrelas cintilantes
-  for (let i = 0; i < 36; i++) {
-    const sx = 30 + ((i * 37) % 260);
-    const sy = 38 + ((i * 19) % 62);
-    const bright = (i + f) % 5 === 0;
+  // Deep space starfield
+  px(ctx, 0, 0, W, H, '#04060d');
+  for (let i = 0; i < 65; i++) {
+    const sx = (i * 73 + 17) % W;
+    const sy = (i * 41 + 9) % 150;
+    const bright = (i + frame) % 5 === 0;
     px(ctx, sx, sy, 1, 1, bright ? PALETTE.cyanGlow : PALETTE.steelHi);
   }
 
-  // Grande planeta ciano brilhante ao centro-direita (estilo referência 3)
-  drawPixelCircle(ctx, 212, 108, 66, PALETTE.cyanMid);
-  drawPixelCircle(ctx, 215, 112, 62, PALETTE.cyanBright);
-  drawPixelCircle(ctx, 224, 120, 56, PALETTE.cyanGlow);
-  // Nuvens / continentes no planeta
-  drawDither(ctx, 168, 64, 54, 22, PALETTE.cyanMid, PALETTE.cyanDark, 0.5);
-  px(ctx, 180, 74, 34, 6, PALETTE.cyanDark);
+  // Distant Planet & Dyson Ring in upper space viewport
+  bayerGlow(ctx, 240, 56, 130, 58, PALETTE.cyanDark, 0.45);
+  drawPixelCircle(ctx, 240, 74, 48, '#0c2742', PALETTE.cyanMid);
+  bayerGlow(ctx, 224, 58, 36, 26, PALETTE.cyanBright, 0.4);
+  drawPixelRing(ctx, 240, 72, 86, 20, PALETTE.goldBright, 0.04);
+  drawPixelRing(ctx, 240, 72, 92, 22, PALETTE.goldMid, 0.05);
 
-  // Nave / Estação orbital cruzando lentamente
-  const shipX = 236 + Math.round(Math.sin(state.t * Math.PI * 2) * 3);
-  px(ctx, shipX, 58, 30, 5, PALETTE.steelDark);
-  px(ctx, shipX + 6, 54, 16, 4, PALETTE.steelMid);
-  px(ctx, shipX + 10, 52, 8, 2, PALETTE.steelLight);
-  px(ctx, shipX + 2, 60, 4, 2, PALETTE.cyanGlow);
+  // Isometric Orbital Command Bridge Deck
+  const size = 104;
+  isoBox(ctx, ox, oy, 0, 0, -8, size, size, 8, {
+    top: PALETTE.steelAbyss,
+    left: PALETTE.steelDark,
+    right: PALETTE.void,
+    hi: PALETTE.cyanMid,
+  });
+  isoCheckerFloor(ctx, ox, oy, 8, 8, 13, '#0b1426', '#13223c', PALETTE.ink);
 
-  // Estrutura superior do teto com painéis de controle e LEDs laranja
-  drawPixelBorder(ctx, 0, 0, 320, 36, PALETTE.steelDark, PALETTE.ink);
-  px(ctx, 0, 34, 320, 3, PALETTE.ink);
-  for (let lx = 24; lx < 296; lx += 36) {
-    px(ctx, lx, 6, 14, 3, PALETTE.goldBright);
-    px(ctx, lx + 2, 7, 10, 1, PALETTE.goldGlow);
-  }
-  // Painéis de telemetria suspensos no teto
-  for (let bx = 28; bx < 280; bx += 42) {
-    drawPixelBorder(ctx, bx, 14, 36, 18, PALETTE.void, PALETTE.steelMid);
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 6; c++) {
-        const active = (bx + r + c + f) % 4 === 0;
-        px(ctx, bx + 4 + c * 5, 18 + r * 4, 3, 2, active ? PALETTE.redBright : PALETTE.steelDark);
-      }
-    }
-  }
+  // Glowing golden-cyan power conduits on the deck leading to center core
+  const cMid = iso(52, 52, 1, ox, oy);
+  const cN = iso(52, 6, 1, ox, oy);
+  const cS = iso(52, 98, 1, ox, oy);
+  const cW = iso(6, 52, 1, ox, oy);
+  const cE = iso(98, 52, 1, ox, oy);
+  pixelLine(ctx, cN[0], cN[1], cS[0], cS[1], PALETTE.goldBright);
+  pixelLine(ctx, cW[0], cW[1], cE[0], cE[1], PALETTE.cyanBright);
 
-  // Pilares laterais da ponte de comando
-  drawPixelBorder(ctx, 0, 34, 28, 146, PALETTE.steelDark, PALETTE.ink, PALETTE.steelMid);
-  drawPixelBorder(ctx, 292, 34, 28, 146, PALETTE.steelDark, PALETTE.ink, PALETTE.steelMid);
-  // Luzes laterais
-  px(ctx, 4, 70, 18, 4, PALETTE.cyanGlow);
-  px(ctx, 298, 70, 18, 4, PALETTE.cyanGlow);
+  // Central Quantum Singularity Pedestal & Floating Core
+  isoBox(ctx, ox, oy, 36, 36, 0, 32, 32, 10, {
+    top: PALETTE.steelMid,
+    left: PALETTE.steelDark,
+    right: PALETTE.steelAbyss,
+    hi: PALETTE.goldBright,
+  });
 
-  // Piso metálico da ponte
-  drawPixelBorder(ctx, 0, 144, 320, 36, PALETTE.steelMid, PALETTE.ink, PALETTE.steelLight, PALETTE.steelDark);
-  for (let gx = 40; gx < 300; gx += 60) {
-    px(ctx, gx, 146, 2, 34, PALETTE.steelDark);
-  }
-  px(ctx, 18, 164, 284, 3, PALETTE.steelHi);
+  const corePos = iso(52, 52, 34, ox, oy);
+  const pulse = 0.6 + Math.sin((frame / 8) * Math.PI * 2) * 0.12;
+  bayerGlow(ctx, corePos[0], corePos[1], 68, 48, PALETTE.goldMid, pulse);
+  bayerGlow(ctx, corePos[0], corePos[1], 40, 28, PALETTE.cyanBright, pulse * 0.8);
 
-  // Console principal panorâmico com fileiras de LEDs vermelhos/ciano
-  drawPixelBorder(ctx, 12, 106, 296, 40, PALETTE.steelDark, PALETTE.ink, PALETTE.steelLight);
-  // Painéis de LEDs embaixo do console
-  for (let px0 = 18; px0 < 292; px0 += 22) {
-    px(ctx, px0, 122, 18, 18, PALETTE.void);
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 4; col++) {
-        const blink = (px0 + row * 3 + col + f) % 5;
-        const colLed =
-          blink === 0 ? PALETTE.redBright : blink === 1 ? PALETTE.goldBright : blink === 2 ? PALETTE.cyanBright : '#1c2638';
-        px(ctx, px0 + 2 + col * 4, 124 + row * 4, 2, 2, colLed);
-      }
-    }
-  }
+  // Floating Golden-Cyan Singularity Sphere + Orbiting Rings
+  const floatY = Math.round(Math.sin((frame / 8) * Math.PI * 2) * 3);
+  drawPixelRing(ctx, corePos[0], corePos[1] + floatY, 32, 12, PALETTE.cyanBright, 0.06);
+  drawPixelRing(ctx, corePos[0], corePos[1] + floatY, 24, 18, PALETTE.goldBright, 0.07);
+  drawPixelCircle(ctx, corePos[0], corePos[1] + floatY, 12, PALETTE.goldGlow, PALETTE.goldBright);
+  drawPixelCircle(ctx, corePos[0], corePos[1] + floatY, 7, PALETTE.cyanGlow, null);
 
-  // Telas holográficas esquerda e direita no console
-  const screens = [
-    { x: 22, y: 84, w: 36, h: 24, bg: '#152c4f' },
-    { x: 256, y: 84, w: 36, h: 24, bg: '#2b1b38' },
-  ];
-  for (const s of screens) {
-    drawPixelBorder(ctx, s.x, s.y, s.w, s.h, s.bg, PALETTE.ink, PALETTE.steelLight);
-    for (let r = 0; r < 5; r++) {
-      const wBar = 8 + ((r * 9 + f * 4) % 20);
-      px(ctx, s.x + 4, s.y + 4 + r * 4, wBar, 2, r % 2 === 0 ? PALETTE.cyanBright : PALETTE.goldBright);
-    }
-  }
+  // Flanking Holographic Consoles
+  isoBox(ctx, ox, oy, 10, 42, 0, 14, 22, 14, {
+    top: PALETTE.steelMid,
+    left: PALETTE.steelDark,
+    right: PALETTE.steelAbyss,
+    hi: PALETTE.cyanBright,
+  });
+  isoScreen(ctx, ox, oy, 12, 64, 15, 10, 10, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.cyanGlow, frame);
 
-  // Dois operadores em traje espacial observando a Singularidade (de costas, estilo ref 3)
-  const drawOperator = (ox, oy, bob) => {
-    // Capacete
-    drawPixelBorder(ctx, ox + 3, oy + bob, 12, 11, PALETTE.steelMid, PALETTE.ink, PALETTE.steelHi);
-    px(ctx, ox + 5, oy + 2 + bob, 8, 2, PALETTE.cyanBright);
-    // Mochila de suporte vital
-    drawPixelBorder(ctx, ox + 2, oy + 11 + bob, 14, 15, PALETTE.woodMid, PALETTE.ink, PALETTE.woodLight);
-    drawPixelBorder(ctx, ox + 4, oy + 13 + bob, 10, 10, PALETTE.steelDark, PALETTE.ink);
-    px(ctx, ox + 7, oy + 16 + bob, 4, 2, f % 2 === 0 ? PALETTE.mintBright : PALETTE.cyanBright);
-    // Pernas
-    drawPixelBorder(ctx, ox + 3, oy + 26, 5, 16, PALETTE.woodDark, PALETTE.ink);
-    drawPixelBorder(ctx, ox + 10, oy + 26, 5, 16, PALETTE.woodDark, PALETTE.ink);
-  };
+  isoBox(ctx, ox, oy, 42, 10, 0, 22, 14, 14, {
+    top: PALETTE.steelMid,
+    left: PALETTE.steelDark,
+    right: PALETTE.steelAbyss,
+    hi: PALETTE.mintBright,
+  });
+  isoScreen(ctx, ox, oy, 44, 24, 15, 18, 10, 'left', PALETTE.mintDark, PALETTE.mintBright, PALETTE.mintGlow, frame + 2);
 
-  drawOperator(66, 104, f % 4 === 0 ? 1 : 0);
-  drawOperator(234, 104, (f + 2) % 4 === 0 ? 1 : 0);
+  // Secondary Data Hologram Cube
+  isoHologramCube(ctx, ox, oy, 74, 38, 14, 14, frame + 3, PALETTE.cyanBright);
 }

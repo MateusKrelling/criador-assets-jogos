@@ -1,106 +1,165 @@
-import { PALETTE, px, drawDither, drawPixelBorder } from '../palette.js';
+import {
+  PALETTE,
+  bayerGlow,
+  fillPoly,
+  iso,
+  isoBox,
+  isoCheckerFloor,
+  isoScreen,
+  isoServerRack,
+  isoWorker,
+  pixelLine,
+  px,
+} from '../palette.js';
 
 export const meta = {
   id: 'escritorio-coworking',
-  name: 'Cenário: Escritório Coworking (Era 2)',
-  category: 'backgrounds',
+  name: 'Escritório Coworking Isométrico',
   type: '2d',
-  width: 320,
-  height: 180,
+  width: 480,
+  height: 270,
   pixelArt: true,
   animated: true,
   fps: 6,
   frames: 8,
-  tags: ['pixel-art', 'background', 'office', 'era-2', 'animated'],
-  description: 'Pequeno escritório alugado: janelas com a cidade de dia, mesas com monitores, quadro branco, máquina de café e armário de servidores.',
+  tags: ['cenario', 'isometrico', 'escritorio', 'coworking', 'pixel-art'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const f = state.frameIndex;
+  const W = 480;
+  const H = 270;
+  const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
+  const ox = 240;
+  const oy = 98;
 
-  // Parede e piso
-  drawDither(ctx, 0, 0, 320, 120, '#3a4a5e', '#33424f', 0.25);
-  px(ctx, 0, 116, 320, 4, PALETTE.steelDark);
-  for (let y = 120; y < 180; y += 8) {
-    drawDither(ctx, 0, y, 320, 8, ((y / 8) | 0) % 2 ? '#5a4a3c' : '#4d3f33', '#3d3229', 0.25);
-    px(ctx, 0, y, 320, 1, '#2a221c');
+  px(ctx, 0, 0, W, H, PALETTE.void);
+  bayerGlow(ctx, 240, 145, 240, 130, PALETTE.steelAbyss, 0.55);
+
+  const size = 120;
+  const wallH = 92;
+
+  // Back-left wall (dark paneled tech office)
+  fillPoly(
+    ctx,
+    [iso(0, 0, 0, ox, oy), iso(size, 0, 0, ox, oy), iso(size, 0, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
+    PALETTE.steelDark,
+  );
+  // Wall panels + red/cyan accent strips (Reference 2 style)
+  for (let gx = 10; gx < size; gx += 20) {
+    const a = iso(gx, 0, 0, ox, oy);
+    const b = iso(gx, 0, wallH, ox, oy);
+    pixelLine(ctx, a[0], a[1], b[0], b[1], PALETTE.steelAbyss);
+    const led = iso(gx + 6, 0, wallH - 12, ox, oy);
+    px(ctx, led[0], led[1], 4, 2, PALETTE.cyanBright);
   }
-  // Tapete
-  drawPixelBorder(ctx, 70, 146, 180, 26, '#2f5d6b', '#1d3a44', '#3d7585', '#244a55');
 
-  // Janelas com cidade diurna
-  for (const wx of [14, 92, 236]) {
-    drawPixelBorder(ctx, wx, 12, 70, 52, PALETTE.skyMid, PALETTE.steelDark);
-    px(ctx, wx + 1, 13, 68, 18, PALETTE.skyTop);
-    drawDither(ctx, wx + 1, 28, 68, 8, PALETTE.skyMid, PALETTE.skyTop, 0.5);
-    for (let b = 0; b < 7; b++) {
-      const bh = 10 + ((b * 13 + wx) % 18);
-      px(ctx, wx + 2 + b * 10, 63 - bh, 8, bh, b % 2 ? PALETTE.cityMid : PALETTE.cityFar);
-      for (let wy = 63 - bh + 2; wy < 61; wy += 4) px(ctx, wx + 4 + b * 10, wy, 3, 1, PALETTE.skyLow);
+  // Back-right wall
+  fillPoly(
+    ctx,
+    [iso(0, 0, 0, ox, oy), iso(0, size, 0, ox, oy), iso(0, size, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
+    PALETTE.steelAbyss,
+  );
+
+  // Large panoramic night-city windows on back-left wall
+  for (let wx = 12; wx <= 84; wx += 36) {
+    const wp = [
+      iso(wx, 0, 28, ox, oy),
+      iso(wx + 28, 0, 28, ox, oy),
+      iso(wx + 28, 0, 74, ox, oy),
+      iso(wx, 0, 74, ox, oy),
+    ];
+    fillPoly(ctx, wp, '#091124', PALETTE.cyanDark, 0.2);
+    for (let bx = wx + 2; bx < wx + 24; bx += 6) {
+      const bh = 10 + ((bx * 3) % 24);
+      fillPoly(
+        ctx,
+        [
+          iso(bx, 0, 29, ox, oy),
+          iso(bx + 4, 0, 29, ox, oy),
+          iso(bx + 4, 0, 29 + bh, ox, oy),
+          iso(bx, 0, 29 + bh, ox, oy),
+        ],
+        PALETTE.void,
+      );
+      const dot = iso(bx + 1, 0, 33 + (bh % 9), ox, oy);
+      px(ctx, dot[0], dot[1], 2, 1, (bx + frame) % 3 === 0 ? PALETTE.cyanBright : PALETTE.mintBright);
     }
-    const cx = wx + 4 + ((f * 2 + wx) % 50);
-    px(ctx, cx, 18, 14, 3, PALETTE.cloud);
-    px(ctx, wx + 34, 12, 2, 52, PALETTE.steelDark);
-    px(ctx, wx, 64, 70, 3, PALETTE.steelMid);
+    pixelLine(ctx, wp[0][0], wp[0][1], wp[1][0], wp[1][1], PALETTE.steelLight);
+    pixelLine(ctx, wp[1][0], wp[1][1], wp[2][0], wp[2][1], PALETTE.steelLight);
+    pixelLine(ctx, wp[2][0], wp[2][1], wp[3][0], wp[3][1], PALETTE.steelLight);
+    pixelLine(ctx, wp[3][0], wp[3][1], wp[0][0], wp[0][1], PALETTE.steelLight);
   }
 
-  // Quadro branco com diagramas de rede neural
-  drawPixelBorder(ctx, 168, 16, 60, 40, PALETTE.metalWhite, PALETTE.steelDark, '#ffffff', PALETTE.steelHi);
-  const nodes = [[178, 26], [178, 44], [196, 22], [196, 36], [196, 48], [214, 34]];
-  ctx.fillStyle = PALETTE.cyanDark;
-  for (const [ax, ay] of nodes.slice(0, 2)) for (const [bx, by] of nodes.slice(2, 5)) {
-    for (let i = 0; i <= 8; i++) ctx.fillRect(Math.round(ax + (bx - ax) * i / 8), Math.round(ay + (by - ay) * i / 8), 1, 1);
-  }
-  for (const [nx, ny] of nodes) px(ctx, nx - 1, ny - 1, 3, 3, PALETTE.redMid);
-  px(ctx, 174, 52, 20, 1, PALETTE.mintMid);
+  // Whiteboard & analytics display on back-right wall
+  isoScreen(ctx, ox, oy, 0, 24, 34, 46, 30, 'right', PALETTE.steelDark, PALETTE.mintBright, PALETTE.cyanBright, frame);
 
-  // Armário de servidores (direita)
-  drawPixelBorder(ctx, 284, 50, 32, 74, PALETTE.steelDark, PALETTE.ink, PALETTE.steelLight);
-  for (let r = 0; r < 8; r++) {
-    px(ctx, 287, 54 + r * 8, 26, 6, PALETTE.void);
-    px(ctx, 306, 56 + r * 8, 2, 2, (r + f) % 3 === 0 ? PALETTE.mintBright : PALETTE.cyanDark);
-    px(ctx, 309, 56 + r * 8, 2, 2, (r + f) % 4 === 0 ? PALETTE.goldBright : PALETTE.steelDark);
-  }
+  // Floor slab + checkered dark-slate floor
+  isoBox(ctx, ox, oy, 0, 0, -8, size, size, 8, {
+    top: PALETTE.steelAbyss,
+    left: PALETTE.steelDark,
+    right: PALETTE.void,
+  });
+  isoCheckerFloor(ctx, ox, oy, 10, 10, 12, '#0d1628', '#142138', PALETTE.ink);
 
-  // Máquina de café e planta (esquerda)
-  drawPixelBorder(ctx, 8, 86, 30, 34, PALETTE.woodMid, PALETTE.ink, PALETTE.woodLight);
-  drawPixelBorder(ctx, 12, 70, 20, 18, '#2a2f38', PALETTE.ink, '#454c58');
-  px(ctx, 18, 80, 8, 6, PALETTE.metalWhite);
-  if (f % 4 < 2) px(ctx, 21, 74 - (f % 2), 2, 3, 'rgba(235,240,245,0.6)');
-  drawPixelBorder(ctx, 46, 104, 14, 16, PALETTE.woodLight, PALETTE.ink);
-  for (let l = 0; l < 6; l++) px(ctx, 44 + l * 3, 88 + (l % 2) * 4, 4, 16 - (l % 2) * 4, l % 2 ? PALETTE.mintMid : PALETTE.mintDark);
+  // Ambient cyan pools under workstation rows
+  const g1 = iso(44, 44, 10, ox, oy);
+  bayerGlow(ctx, g1[0], g1[1], 70, 42, PALETTE.cyanMid, 0.35);
+  const g2 = iso(72, 72, 10, ox, oy);
+  bayerGlow(ctx, g2[0], g2[1], 65, 38, PALETTE.cyanMid, 0.3);
 
-  // Mesas de trabalho (3) com monitores
-  const desks = [
-    { x: 66, main: false },
-    { x: 132, main: true },
-    { x: 206, main: false },
+  // Row 1 of Coworking Desks (back row) with dual cyan monitors + workers
+  const deskCoords = [
+    [16, 20, '#3b82f6'],
+    [46, 20, '#10b981'],
+    [16, 54, '#f59e0b'],
+    [46, 54, '#ec4899'],
+    [16, 86, '#a78bfa'],
+    [46, 86, '#22d3ee'],
   ];
-  for (const d of desks) {
-    drawPixelBorder(ctx, d.x, 98, 66, 8, PALETTE.woodLight, PALETTE.ink, PALETTE.woodHi, PALETTE.woodDark);
-    px(ctx, d.x + 4, 106, 4, 22, PALETTE.ink);
-    px(ctx, d.x + 58, 106, 4, 22, PALETTE.ink);
-    const mw = d.main ? 44 : 28;
-    const mx = d.x + Math.floor((66 - mw) / 2);
-    const my = d.main ? 62 : 74;
-    const mh = d.main ? 32 : 22;
-    drawPixelBorder(ctx, mx, my, mw, mh, PALETTE.steelDark, PALETTE.ink, PALETTE.steelLight);
-    px(ctx, mx + 3, my + 3, mw - 6, mh - 7, '#0e2140');
-    for (let r = 0; r < (d.main ? 6 : 3); r++) {
-      const len = 6 + ((r * 7 + f * 3 + d.x) % (mw - 14));
-      px(ctx, mx + 5, my + 5 + r * 4, len, 2, [PALETTE.cyanBright, PALETTE.mintBright, PALETTE.goldBright][(r + f) % 3]);
-    }
-    px(ctx, mx + Math.floor(mw / 2) - 2, my + mh, 4, 98 - my - mh, PALETTE.steelMid);
-    drawPixelBorder(ctx, d.x + 18, 95, 30, 4, PALETTE.steelLight, PALETTE.ink);
-    // Cadeira
-    drawPixelBorder(ctx, d.x + 24, 112, 18, 16, '#2b3a55', PALETTE.ink, '#3d5275');
-    px(ctx, d.x + 32, 128, 2, 10, PALETTE.ink);
-    px(ctx, d.x + 26, 137, 14, 2, PALETTE.ink);
+
+  for (let i = 0; i < deskCoords.length; i++) {
+    const [dx, dy, shirt] = deskCoords[i];
+    // Desk body
+    isoBox(ctx, ox, oy, dx, dy, 0, 22, 12, 14, {
+      top: PALETTE.steelMid,
+      left: PALETTE.steelDark,
+      right: PALETTE.steelAbyss,
+      hi: PALETTE.steelLight,
+    });
+    // Dual glowing monitors
+    isoBox(ctx, ox, oy, dx + 2, dy + 2, 14, 8, 2, 8, {
+      top: PALETTE.steelLight,
+      left: PALETTE.cyanBright,
+      right: PALETTE.cyanDark,
+    });
+    isoBox(ctx, ox, oy, dx + 12, dy + 2, 14, 8, 2, 8, {
+      top: PALETTE.steelLight,
+      left: PALETTE.cyanBright,
+      right: PALETTE.cyanDark,
+    });
+    isoScreen(ctx, ox, oy, dx + 2, dy + 4, 15, 8, 6, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.cyanGlow, frame + i);
+    isoScreen(ctx, ox, oy, dx + 12, dy + 4, 15, 8, 6, 'left', PALETTE.cyanDark, PALETTE.mintBright, PALETTE.cyanGlow, frame + i + 2);
+    // Worker sitting at desk
+    isoWorker(ctx, ox, oy, dx + 8, dy + 13, 0, shirt, frame + i);
   }
-  // Luminárias pendentes
-  for (const lx of [99, 165, 239]) {
-    px(ctx, lx, 0, 1, 8, PALETTE.ink);
-    drawPixelBorder(ctx, lx - 6, 8, 13, 5, PALETTE.goldMid, PALETTE.ink, PALETTE.goldBright);
-  }
+
+  // GPU Server Racks lined up on the right side (gx: 86..114, gy: 12..82)
+  isoServerRack(ctx, ox, oy, 92, 12, 0, 16, 14, 42, frame, PALETTE.cyanBright, PALETTE.mintBright);
+  isoServerRack(ctx, ox, oy, 92, 32, 0, 16, 14, 42, frame + 2, PALETTE.cyanBright, PALETTE.goldBright);
+  isoServerRack(ctx, ox, oy, 92, 52, 0, 16, 14, 42, frame + 4, PALETTE.mintBright, PALETTE.cyanBright);
+
+  // Coffee bar & lounge table in front-right corner
+  isoBox(ctx, ox, oy, 86, 82, 0, 22, 18, 16, {
+    top: PALETTE.woodLight,
+    left: PALETTE.woodMid,
+    right: PALETTE.woodDark,
+    hi: PALETTE.woodHi,
+  });
+  // Espresso machine
+  isoBox(ctx, ox, oy, 90, 86, 16, 8, 8, 9, {
+    top: PALETTE.metalWhite,
+    left: PALETTE.redMid,
+    right: PALETTE.redDark,
+  });
 }

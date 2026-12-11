@@ -1,162 +1,287 @@
-import { PALETTE, px, drawDither, drawPixelBorder } from '../palette.js';
+import {
+  PALETTE,
+  bayerGlow,
+  fillPoly,
+  iso,
+  isoBox,
+  isoCheckerFloor,
+  isoScreen,
+  isoServerRack,
+  pixelLine,
+  px,
+} from '../palette.js';
 
 export const meta = {
   id: 'quarto-pc-velho',
-  name: 'Cenário: Quarto & PC Velho (Era 1)',
-  category: 'backgrounds',
+  name: 'Quarto Retrô Isométrico',
   type: '2d',
-  width: 320,
-  height: 180,
+  width: 480,
+  height: 270,
   pixelArt: true,
   animated: true,
   fps: 6,
   frames: 8,
-  tags: ['pixel-art', 'background', 'retro', 'bedroom', 'era-1', 'animated'],
-  description: 'Quarto retrô ao pôr do sol com PC antigo, monitor CRT animado, abajur quente, pôsteres e hardware na escrivaninha.',
+  tags: ['cenario', 'isometrico', 'quarto', 'retro', 'pixel-art'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const f = state.frameIndex;
-  const flicker = f % 2 === 0 ? 1 : 0;
+  const W = 480;
+  const H = 270;
+  const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
+  const ox = 240;
+  const oy = 116;
 
-  // Paredes (canto esquerdo mais escuro, parede frontal quente)
-  drawDither(ctx, 0, 0, 125, 130, PALETTE.wallDark, PALETTE.inkWarm, 0.25);
-  drawDither(ctx, 125, 0, 195, 130, PALETTE.wallMid, PALETTE.wallDark, 0.25);
-  px(ctx, 124, 0, 2, 130, PALETTE.inkWarm);
+  // Deep atmospheric void background
+  px(ctx, 0, 0, W, H, PALETTE.void);
 
-  // Rodapé e assoalho de madeira em perspectiva
-  px(ctx, 0, 126, 320, 4, PALETTE.woodDark);
-  for (let y = 130; y < 180; y += 6) {
-    const shade = ((y - 130) / 6) % 2 === 0 ? PALETTE.woodMid : PALETTE.woodDark;
-    drawDither(ctx, 0, y, 320, 6, shade, PALETTE.woodDark, 0.25);
-    px(ctx, 0, y, 320, 1, PALETTE.inkWarm);
+  // Subtle ambient room vignette
+  bayerGlow(ctx, 240, 145, 230, 130, PALETTE.steelAbyss, 0.55);
+
+  const wallH = 98;
+  const roomSize = 108;
+
+  // Back-left wall (gx: 0..roomSize, gy: 0)
+  const lw0 = iso(0, 0, 0, ox, oy);
+  const lw1 = iso(roomSize, 0, 0, ox, oy);
+  const lw2 = iso(roomSize, 0, wallH, ox, oy);
+  const lw3 = iso(0, 0, wallH, ox, oy);
+  fillPoly(ctx, [lw0, lw1, lw2, lw3], PALETTE.tealDark);
+
+  // Vertical striped wallpaper on back-left wall (Reference 3 style)
+  for (let gx = 4; gx < roomSize; gx += 6) {
+    const a = iso(gx, 0, 4, ox, oy);
+    const b = iso(gx + 2, 0, 4, ox, oy);
+    const c = iso(gx + 2, 0, wallH - 2, ox, oy);
+    const d = iso(gx, 0, wallH - 2, ox, oy);
+    fillPoly(ctx, [a, b, c, d], PALETTE.tealMid, PALETTE.tealAbyss, 0.25);
   }
 
-  // Janela do Pôr do Sol (centro-direita)
-  const wx = 176;
-  const wy = 14;
-  const ww = 74;
-  const wh = 62;
-  drawPixelBorder(ctx, wx - 2, wy - 2, ww + 4, wh + 4, PALETTE.woodDark, PALETTE.inkWarm);
-  // Céu dithered
-  px(ctx, wx, wy, ww, 14, PALETTE.sunsetTop);
-  drawDither(ctx, wx, wy + 12, ww, 14, PALETTE.sunsetMid, PALETTE.sunsetTop, 0.5);
-  px(ctx, wx, wy + 24, ww, 14, PALETTE.sunsetMid);
-  drawDither(ctx, wx, wy + 34, ww, 14, PALETTE.sunsetLow, PALETTE.sunsetMid, 0.5);
-  px(ctx, wx, wy + 46, ww, 16, PALETTE.sunsetSun);
-  // Nuvens em movimento lento
-  const cloudShift = f % 8;
-  px(ctx, wx + 8 + cloudShift, wy + 20, 22, 3, PALETTE.sunsetLow);
-  px(ctx, wx + 40 - Math.floor(cloudShift / 2), wy + 34, 24, 3, PALETTE.sunsetSun);
-  // Grades da janela
-  px(ctx, wx + Math.floor(ww / 2) - 1, wy, 3, wh, PALETTE.woodDark);
-  px(ctx, wx, wy + Math.floor(wh / 2), ww, 3, PALETTE.woodDark);
+  // Back-right wall (gx: 0, gy: 0..roomSize)
+  const rw0 = iso(0, 0, 0, ox, oy);
+  const rw1 = iso(0, roomSize, 0, ox, oy);
+  const rw2 = iso(0, roomSize, wallH, ox, oy);
+  const rw3 = iso(0, 0, wallH, ox, oy);
+  fillPoly(ctx, [rw0, rw1, rw2, rw3], PALETTE.tealAbyss);
 
-  // Cortinas retrô nas laterais da janela
-  px(ctx, wx - 16, wy - 5, ww + 32, 3, PALETTE.woodDark);
-  for (let cx of [wx - 15, wx + ww - 2]) {
-    drawPixelBorder(ctx, cx, wy - 2, 18, wh + 14, PALETTE.beigeMid, PALETTE.inkWarm, PALETTE.beigeLight, PALETTE.beigeDark);
-    for (let fold = 4; fold < 15; fold += 4) {
-      px(ctx, cx + fold, wy, 1, wh + 10, PALETTE.beigeDark);
-    }
+  for (let gy = 4; gy < roomSize; gy += 6) {
+    const a = iso(0, gy, 4, ox, oy);
+    const b = iso(0, gy + 2, 4, ox, oy);
+    const c = iso(0, gy + 2, wallH - 2, ox, oy);
+    const d = iso(0, gy, wallH - 2, ox, oy);
+    fillPoly(ctx, [a, b, c, d], PALETTE.tealDark, PALETTE.ink, 0.25);
   }
 
-  // Pôsteres na parede esquerda (estilo retrô)
-  const posters = [
-    { x: 10, y: 16, w: 30, h: 46, bg: '#213463', art: PALETTE.redMid, accent: PALETTE.goldBright },
-    { x: 46, y: 14, w: 30, h: 46, bg: PALETTE.goldBright, art: PALETTE.redDark, accent: PALETTE.mintMid },
-    { x: 82, y: 12, w: 28, h: 44, bg: '#1e3a5f', art: PALETTE.sunsetLow, accent: PALETTE.cyanBright },
-    { x: 274, y: 16, w: 34, h: 48, bg: PALETTE.beigeLight, art: PALETTE.redMid, accent: PALETTE.woodDark },
+  // Wall corner & baseboard outlines
+  pixelLine(ctx, lw0[0], lw0[1], lw3[0], lw3[1], PALETTE.ink);
+  pixelLine(ctx, lw3[0], lw3[1], lw2[0], lw2[1], PALETTE.tealLight);
+  pixelLine(ctx, rw3[0], rw3[1], rw2[0], rw2[1], PALETTE.tealMid);
+
+  // Checkered dark isometric floor (Reference 3 style)
+  isoCheckerFloor(ctx, ox, oy, 9, 9, 12, PALETTE.steelAbyss, PALETTE.steelDark, PALETTE.ink);
+
+  // Floor slab thickness
+  isoBox(ctx, ox, oy, 0, 0, -8, roomSize, roomSize, 8, {
+    top: PALETTE.steelAbyss,
+    left: PALETTE.steelDark,
+    right: PALETTE.void,
+    outline: PALETTE.ink,
+  });
+  // Re-draw checkered floor on top of slab
+  isoCheckerFloor(ctx, ox, oy, 9, 9, 12, '#0c1526', '#16263d', PALETTE.ink);
+
+  // Night city window on back-left wall (gx: 56..96, gz: 36..80)
+  const winPts = [
+    iso(56, 0, 36, ox, oy),
+    iso(96, 0, 36, ox, oy),
+    iso(96, 0, 80, ox, oy),
+    iso(56, 0, 80, ox, oy),
   ];
-  for (const p of posters) {
-    drawPixelBorder(ctx, p.x, p.y, p.w, p.h, p.bg, PALETTE.inkWarm);
-    px(ctx, p.x + 3, p.y + 3, p.w - 6, 5, p.art);
-    px(ctx, p.x + 5, p.y + 12, p.w - 10, p.h - 22, p.accent);
-    px(ctx, p.x + 8, p.y + 16, p.w - 16, 10, p.art);
-    px(ctx, p.x + 4, p.y + p.h - 7, p.w - 8, 3, PALETTE.inkWarm);
+  fillPoly(ctx, winPts, PALETTE.purpleDark);
+  // Sunset/cyberpunk horizon bands inside window
+  fillPoly(
+    ctx,
+    [
+      iso(57, 0, 37, ox, oy),
+      iso(95, 0, 37, ox, oy),
+      iso(95, 0, 52, ox, oy),
+      iso(57, 0, 52, ox, oy),
+    ],
+    PALETTE.magentaDark,
+    PALETTE.goldMid,
+    0.25,
+  );
+  // Tiny distant skyline silhouettes + glowing windows
+  for (let bx = 59; bx < 92; bx += 7) {
+    const bh = 12 + ((bx * 5) % 18);
+    fillPoly(
+      ctx,
+      [
+        iso(bx, 0, 37, ox, oy),
+        iso(bx + 5, 0, 37, ox, oy),
+        iso(bx + 5, 0, 37 + bh, ox, oy),
+        iso(bx, 0, 37 + bh, ox, oy),
+      ],
+      PALETTE.steelAbyss,
+    );
+    const wDot = iso(bx + 2, 0, 41 + (bh % 8), ox, oy);
+    px(ctx, wDot[0], wDot[1], 2, 1, (bx + frame) % 3 === 0 ? PALETTE.cyanBright : PALETTE.goldBright);
   }
+  // Window frame & mullions
+  pixelLine(ctx, winPts[0][0], winPts[0][1], winPts[1][0], winPts[1][1], PALETTE.steelLight);
+  pixelLine(ctx, winPts[1][0], winPts[1][1], winPts[2][0], winPts[2][1], PALETTE.steelLight);
+  pixelLine(ctx, winPts[2][0], winPts[2][1], winPts[3][0], winPts[3][1], PALETTE.steelLight);
+  pixelLine(ctx, winPts[3][0], winPts[3][1], winPts[0][0], winPts[0][1], PALETTE.steelLight);
+  const wm1 = iso(76, 0, 36, ox, oy);
+  const wm2 = iso(76, 0, 80, ox, oy);
+  pixelLine(ctx, wm1[0], wm1[1], wm2[0], wm2[1], PALETTE.steelMid);
+  const wh1 = iso(56, 0, 58, ox, oy);
+  const wh2 = iso(96, 0, 58, ox, oy);
+  pixelLine(ctx, wh1[0], wh1[1], wh2[0], wh2[1], PALETTE.steelMid);
 
-  // Cama retrô (canto inferior esquerdo)
-  drawPixelBorder(ctx, 14, 74, 58, 36, PALETTE.woodMid, PALETTE.inkWarm, PALETTE.woodHi, PALETTE.woodDark);
-  drawPixelBorder(ctx, 18, 96, 86, 44, PALETTE.beigeLight, PALETTE.inkWarm, PALETTE.beigeHi, PALETTE.beigeDark);
-  // Travesseiro
-  drawPixelBorder(ctx, 26, 90, 34, 16, PALETTE.beigeHi, PALETTE.inkWarm, '#ffffff', PALETTE.beigeMid);
-  // Detalhe tipo console/cobertor retrô
-  px(ctx, 42, 108, 46, 10, PALETTE.steelDark);
-  px(ctx, 46, 111, 24, 4, PALETTE.redMid);
-  px(ctx, 18, 126, 86, 14, PALETTE.steelDark);
+  // Posters on back-right wall
+  const p1 = [iso(0, 14, 48, ox, oy), iso(0, 32, 48, ox, oy), iso(0, 32, 76, ox, oy), iso(0, 14, 76, ox, oy)];
+  fillPoly(ctx, p1, PALETTE.magentaDark, PALETTE.magentaMid, 0.3);
+  pixelLine(ctx, p1[0][0], p1[0][1], p1[1][0], p1[1][1], PALETTE.ink);
+  pixelLine(ctx, p1[1][0], p1[1][1], p1[2][0], p1[2][1], PALETTE.ink);
+  pixelLine(ctx, p1[2][0], p1[2][1], p1[3][0], p1[3][1], PALETTE.ink);
+  pixelLine(ctx, p1[3][0], p1[3][1], p1[0][0], p1[0][1], PALETTE.ink);
 
-  // Escrivaninha de madeira longa
-  drawPixelBorder(ctx, 102, 82, 174, 14, PALETTE.woodLight, PALETTE.inkWarm, PALETTE.woodHi, PALETTE.woodDark);
-  // Gaveteiro esquerdo e direito
-  drawPixelBorder(ctx, 108, 96, 36, 52, PALETTE.woodMid, PALETTE.inkWarm, PALETTE.woodLight, PALETTE.woodDark);
-  drawPixelBorder(ctx, 224, 96, 44, 62, PALETTE.woodMid, PALETTE.inkWarm, PALETTE.woodLight, PALETTE.woodDark);
-  for (let gy = 104; gy <= 136; gy += 16) {
-    drawPixelBorder(ctx, 229, gy, 34, 12, PALETTE.woodDark, PALETTE.inkWarm);
-    px(ctx, 242, gy + 5, 8, 2, PALETTE.goldBright);
-  }
+  const p2 = [iso(0, 40, 50, ox, oy), iso(0, 58, 50, ox, oy), iso(0, 58, 78, ox, oy), iso(0, 40, 78, ox, oy)];
+  fillPoly(ctx, p2, PALETTE.cyanDark, PALETTE.cyanMid, 0.35);
+  pixelLine(ctx, p2[0][0], p2[0][1], p2[1][0], p2[1][1], PALETTE.ink);
+  pixelLine(ctx, p2[1][0], p2[1][1], p2[2][0], p2[2][1], PALETTE.ink);
+  pixelLine(ctx, p2[2][0], p2[2][1], p2[3][0], p2[3][1], PALETTE.ink);
+  pixelLine(ctx, p2[3][0], p2[3][1], p2[0][0], p2[0][1], PALETTE.ink);
 
-  // Abajur quente à esquerda da mesa (com brilho suave dithered)
-  drawDither(ctx, 94, 52, 34, 34, 'rgba(247, 197, 72, 0.14)', 'rgba(247, 197, 72, 0.04)', 0.5);
-  px(ctx, 108, 72, 4, 12, PALETTE.woodDark);
-  px(ctx, 104, 82, 12, 3, PALETTE.woodDark);
-  drawPixelBorder(ctx, 101, 56, 18, 16, PALETTE.goldBright, PALETTE.inkWarm, PALETTE.goldGlow, PALETTE.goldMid);
+  // Warm Bayer dither glow behind CRT monitor (Reference 3 signature look!)
+  const crtGlowCenter = iso(28, 12, 34, ox, oy);
+  const pulse = 0.55 + Math.sin((frame / 8) * Math.PI * 2) * 0.08;
+  bayerGlow(ctx, crtGlowCenter[0], crtGlowCenter[1], 56, 46, PALETTE.goldMid, pulse);
+  bayerGlow(ctx, crtGlowCenter[0], crtGlowCenter[1], 34, 28, PALETTE.goldBright, pulse * 0.85);
 
-  // Monitor CRT Principal (rodando prompt/código!)
-  drawPixelBorder(ctx, 128, 54, 38, 30, PALETTE.beigeMid, PALETTE.inkWarm, PALETTE.beigeLight, PALETTE.beigeDark);
-  drawPixelBorder(ctx, 132, 58, 30, 21, '#10244a', PALETTE.inkWarm);
-  // Linhas de código animadas no CRT
-  const codeColors = [PALETTE.cyanBright, PALETTE.mintBright, PALETTE.goldBright, PALETTE.cyanMid];
-  for (let row = 0; row < 5; row++) {
-    const len = 8 + ((row * 7 + f * 3) % 16);
-    px(ctx, 135, 61 + row * 3, len, 2, codeColors[(row + f) % codeColors.length]);
-  }
-  // Cursor piscando
-  if (flicker) {
-    px(ctx, 135 + ((f * 5) % 14), 74, 3, 2, PALETTE.mintGlow);
-  }
-  // LED de energia do monitor
-  px(ctx, 159, 80, 2, 2, PALETTE.mintBright);
-  // Teclado retrô na frente
-  drawPixelBorder(ctx, 132, 85, 32, 7, PALETTE.beigeLight, PALETTE.inkWarm, PALETTE.beigeHi, PALETTE.beigeDark);
-  for (let kx = 135; kx < 161; kx += 3) {
-    px(ctx, kx, 87, 2, 1, PALETTE.beigeDark);
-    px(ctx, kx, 89, 2, 1, PALETTE.beigeDark);
-  }
+  // Cyan dither glow near Data NAS on desk
+  const nasGlow = iso(58, 12, 28, ox, oy);
+  bayerGlow(ctx, nasGlow[0], nasGlow[1], 30, 24, PALETTE.cyanMid, 0.45);
 
-  // Computador Retrô / Terminal Secundário ao centro-direita
-  drawPixelBorder(ctx, 178, 66, 38, 22, PALETTE.beigeLight, PALETTE.inkWarm, PALETTE.beigeHi, PALETTE.beigeDark);
-  px(ctx, 182, 70, 22, 6, PALETTE.steelDark);
-  px(ctx, 184, 72, 14, 2, f % 4 < 2 ? PALETTE.mintBright : PALETTE.cyanBright);
-  px(ctx, 207, 71, 6, 3, PALETTE.redMid);
+  // Isometric Bed on back-right / left-front area (gx: 4..34, gy: 54..98)
+  isoBox(ctx, ox, oy, 4, 54, 0, 32, 46, 12, {
+    top: PALETTE.woodLight,
+    left: PALETTE.woodMid,
+    right: PALETTE.woodDark,
+    hi: PALETTE.woodHi,
+  });
+  // Mattress + blanket
+  isoBox(ctx, ox, oy, 6, 56, 12, 28, 42, 6, {
+    top: PALETTE.steelMid,
+    left: PALETTE.magentaDark,
+    right: PALETTE.purpleDark,
+    topDither: PALETTE.magentaMid,
+    ditherDensity: 0.25,
+  });
+  // Pillow
+  isoBox(ctx, ox, oy, 8, 58, 18, 22, 12, 5, {
+    top: PALETTE.beigeHi,
+    left: PALETTE.beigeLight,
+    right: PALETTE.beigeMid,
+  });
 
-  // Servidor improvisado / Módulo de fita à direita
-  drawPixelBorder(ctx, 222, 64, 34, 24, PALETTE.steelMid, PALETTE.inkWarm, PALETTE.steelLight, PALETTE.steelDark);
-  for (let lx = 0; lx < 6; lx++) {
-    const on = (f + lx) % 3 === 0;
-    px(ctx, 226 + lx * 4, 70, 2, 2, on ? PALETTE.mintBright : PALETTE.steelDark);
-    px(ctx, 226 + lx * 4, 75, 2, 2, (f + lx) % 4 === 0 ? PALETTE.goldBright : PALETTE.redDark);
-  }
+  // Main Desk along back-left wall (gx: 8..74, gy: 4..26)
+  // Desk legs / drawers
+  isoBox(ctx, ox, oy, 10, 6, 0, 14, 18, 20, {
+    top: PALETTE.woodLight,
+    left: PALETTE.woodMid,
+    right: PALETTE.woodDark,
+  });
+  isoBox(ctx, ox, oy, 56, 6, 0, 16, 18, 20, {
+    top: PALETTE.woodLight,
+    left: PALETTE.woodMid,
+    right: PALETTE.woodDark,
+  });
+  // PC Tower under desk with blinking LEDs (drawn before desk top for correct z-order)
+  isoBox(ctx, ox, oy, 40, 8, 0, 10, 14, 19, {
+    top: PALETTE.beigeMid,
+    left: PALETTE.beigeLight,
+    right: PALETTE.beigeDark,
+  });
+  const pcLed = iso(44, 22, 13, ox, oy);
+  px(ctx, pcLed[0], pcLed[1], 2, 1, frame % 2 === 0 ? PALETTE.mintBright : PALETTE.mintDark);
+  px(ctx, pcLed[0], pcLed[1] + 3, 2, 1, frame % 4 < 2 ? PALETTE.goldBright : PALETTE.redMid);
 
-  // Criado-mudo à direita com TV/Monitor de logs + rack embaixo
-  drawPixelBorder(ctx, 272, 92, 46, 68, PALETTE.woodMid, PALETTE.inkWarm, PALETTE.woodLight, PALETTE.woodDark);
-  drawPixelBorder(ctx, 280, 70, 30, 24, PALETTE.steelDark, PALETTE.inkWarm, PALETTE.steelMid);
-  px(ctx, 284, 74, 22, 15, '#1b3154');
-  px(ctx, 286, 77, 14, 2, PALETTE.cyanGlow);
-  px(ctx, 286, 81, 10 + (f % 6), 2, PALETTE.cyanBright);
-  px(ctx, 286, 85, 8, 2, PALETTE.mintBright);
-  // Rack embutido no móvel
-  drawPixelBorder(ctx, 277, 114, 36, 38, PALETTE.void, PALETTE.inkWarm);
-  for (let ry = 118; ry < 148; ry += 6) {
-    px(ctx, 280, ry, 28, 4, PALETTE.steelDark);
-    px(ctx, 302, ry + 1, 2, 2, (ry + f) % 2 === 0 ? PALETTE.mintBright : PALETTE.redBright);
-    px(ctx, 298, ry + 1, 2, 2, PALETTE.goldBright);
-  }
+  // Desk top surface (magenta/amber rim lit like Reference 3)
+  isoBox(ctx, ox, oy, 8, 4, 20, 66, 22, 4, {
+    top: PALETTE.magentaMid,
+    left: PALETTE.woodMid,
+    right: PALETTE.woodDark,
+    hi: PALETTE.goldBright,
+    topDither: PALETTE.woodLight,
+    ditherDensity: 0.4,
+  });
 
-  // Cadeira giratória laranja retrô
-  drawPixelBorder(ctx, 152, 102, 28, 26, PALETTE.sunsetLow, PALETTE.inkWarm, PALETTE.goldBright, PALETTE.woodMid);
-  drawPixelBorder(ctx, 154, 128, 30, 8, PALETTE.woodLight, PALETTE.inkWarm);
-  px(ctx, 166, 136, 4, 18, PALETTE.inkWarm);
-  px(ctx, 154, 152, 28, 3, PALETTE.inkWarm);
+  // Desk Lamp tucked at back-left end of desk
+  isoBox(ctx, ox, oy, 9, 5, 24, 5, 5, 13, {
+    top: PALETTE.goldGlow,
+    left: PALETTE.goldBright,
+    right: PALETTE.goldMid,
+  });
+
+  // Chunky Retro CRT Monitor on desk (gx: 18..40, gy: 6..20, gz: 24..44)
+  // Rear CRT housing
+  isoBox(ctx, ox, oy, 20, 6, 26, 18, 10, 16, {
+    top: PALETTE.steelMid,
+    left: PALETTE.steelDark,
+    right: PALETTE.steelAbyss,
+  });
+  // Front CRT bezel (magenta/indigo shaded like Reference 3)
+  isoBox(ctx, ox, oy, 18, 10, 24, 22, 10, 20, {
+    top: PALETTE.steelLight,
+    left: PALETTE.magentaMid,
+    right: PALETTE.steelDark,
+    hi: PALETTE.cyanBright,
+  });
+  // Glowing warm CRT screen face (left-front face)
+  isoScreen(ctx, ox, oy, 20, 20, 27, 17, 14, 'left', PALETTE.goldGlow, PALETTE.goldMid, PALETTE.cyanDark, frame);
+
+  // Mechanical Keyboard + Mouse
+  isoBox(ctx, ox, oy, 22, 21, 24, 14, 4, 2, {
+    top: PALETTE.beigeHi,
+    left: PALETTE.beigeMid,
+    right: PALETTE.beigeDark,
+  });
+  isoBox(ctx, ox, oy, 38, 21, 24, 3, 3, 2, {
+    top: PALETTE.beigeLight,
+    left: PALETTE.beigeMid,
+    right: PALETTE.beigeDark,
+  });
+
+  // Data NAS / Drive Array right next to CRT (gx: 50..66, gy: 8..18, gz: 24..36)
+  isoBox(ctx, ox, oy, 50, 8, 24, 16, 12, 13, {
+    top: PALETTE.steelLight,
+    left: PALETTE.steelMid,
+    right: PALETTE.steelDark,
+    hi: PALETTE.cyanBright,
+  });
+  isoScreen(ctx, ox, oy, 52, 20, 26, 12, 9, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.mintBright, frame + 2);
+
+  // Office Chair in front of desk
+  isoBox(ctx, ox, oy, 26, 32, 0, 12, 12, 11, {
+    top: PALETTE.steelLight,
+    left: PALETTE.steelMid,
+    right: PALETTE.steelDark,
+  });
+  isoBox(ctx, ox, oy, 26, 40, 11, 12, 4, 12, {
+    top: PALETTE.magentaMid,
+    left: PALETTE.magentaDark,
+    right: PALETTE.purpleDark,
+  });
+
+  // Mini Server Rack in right corner (gx: 86..102, gy: 8..24)
+  isoServerRack(ctx, ox, oy, 86, 8, 0, 16, 16, 46, frame, PALETTE.cyanBright, PALETTE.mintBright);
+
+  // Cables snaking on the floor from desk to server rack
+  const c1 = iso(54, 24, 1, ox, oy);
+  const c2 = iso(72, 28, 1, ox, oy);
+  const c3 = iso(86, 22, 1, ox, oy);
+  pixelLine(ctx, c1[0], c1[1], c2[0], c2[1], PALETTE.cyanDark);
+  pixelLine(ctx, c2[0], c2[1], c3[0], c3[1], PALETTE.cyanMid);
 }

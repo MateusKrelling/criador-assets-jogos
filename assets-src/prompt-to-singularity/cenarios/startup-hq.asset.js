@@ -1,107 +1,148 @@
-import { PALETTE, px, drawDither, drawPixelBorder } from '../palette.js';
+import {
+  PALETTE,
+  bayerGlow,
+  fillPoly,
+  iso,
+  isoBox,
+  isoCheckerFloor,
+  isoHologramCube,
+  isoScreen,
+  isoServerRack,
+  isoWorker,
+  pixelLine,
+  px,
+} from '../palette.js';
 
 export const meta = {
   id: 'startup-hq',
-  name: 'Cenário: Sede da Startup (Era 3)',
-  category: 'backgrounds',
+  name: 'Startup HQ Command Deck Isométrico',
   type: '2d',
-  width: 320,
-  height: 180,
+  width: 480,
+  height: 270,
   pixelArt: true,
   animated: true,
   fps: 6,
   frames: 8,
-  tags: ['pixel-art', 'background', 'startup', 'loft', 'era-3', 'animated'],
-  description: 'Loft de startup ao entardecer: janelões com skyline, letreiro neon, telão de métricas, estações de trabalho e sala de servidores envidraçada.',
+  tags: ['cenario', 'isometrico', 'startup', 'holograma', 'pixel-art'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const f = state.frameIndex;
+  const W = 480;
+  const H = 270;
+  const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
+  const ox = 240;
+  const oy = 114;
 
-  // Janelões ao entardecer (fundo inteiro)
-  px(ctx, 0, 0, 320, 30, PALETTE.sunsetTop);
-  drawDither(ctx, 0, 28, 320, 14, PALETTE.sunsetMid, PALETTE.sunsetTop, 0.5);
-  px(ctx, 0, 40, 320, 18, PALETTE.sunsetMid);
-  drawDither(ctx, 0, 56, 320, 14, PALETTE.sunsetLow, PALETTE.sunsetMid, 0.5);
-  px(ctx, 0, 68, 320, 30, PALETTE.sunsetLow);
-  for (let b = 0; b < 32; b++) {
-    const bh = 18 + ((b * 29) % 40);
-    px(ctx, b * 10, 100 - bh, 9, bh, b % 3 ? '#3b2747' : '#2c1d38');
-    for (let wy = 100 - bh + 3; wy < 98; wy += 5) if ((wy + b + f) % 4) px(ctx, b * 10 + 2, wy, 2, 2, PALETTE.goldBright);
-  }
-  // Estrutura das janelas (vigas)
-  for (let x = 0; x <= 320; x += 40) px(ctx, x, 0, 3, 100, '#1c1424');
-  px(ctx, 0, 0, 320, 4, '#1c1424');
-  px(ctx, 0, 48, 320, 2, '#1c1424');
+  px(ctx, 0, 0, W, H, PALETTE.void);
+  bayerGlow(ctx, 240, 140, 230, 130, PALETTE.steelAbyss, 0.55);
 
-  // Piso de concreto polido
-  drawDither(ctx, 0, 100, 320, 80, '#4a4652', '#3e3a46', 0.25);
-  px(ctx, 0, 100, 320, 3, '#26222e');
-  for (let x = 0; x < 320; x += 64) px(ctx, x, 103, 1, 77, '#3a3642');
-  // Reflexo no chão
-  drawDither(ctx, 0, 104, 320, 10, 'rgba(242,140,56,0.10)', 'rgba(0,0,0,0)', 0.5);
+  const size = 118;
+  const wallH = 104;
 
-  // Sala de servidores envidraçada (esquerda)
-  drawPixelBorder(ctx, 6, 40, 72, 84, '#101826', PALETTE.ink, PALETTE.steelLight);
-  for (let r = 0; r < 3; r++) {
-    drawPixelBorder(ctx, 12 + r * 22, 46, 18, 74, PALETTE.steelDark, PALETTE.ink);
-    for (let s = 0; s < 12; s++) {
-      px(ctx, 14 + r * 22, 49 + s * 6, 14, 4, PALETTE.void);
-      px(ctx, 24 + r * 22, 50 + s * 6, 2, 2, (s + r + f) % 3 === 0 ? PALETTE.cyanBright : PALETTE.cyanDark);
-      px(ctx, 21 + r * 22, 50 + s * 6, 2, 2, (s * 2 + f) % 5 === 0 ? PALETTE.redBright : PALETTE.mintDark);
-    }
-  }
-  drawDither(ctx, 7, 41, 70, 82, 'rgba(76,243,255,0.06)', 'rgba(0,0,0,0)', 0.25);
+  // Back walls (dark cyberpunk steel with red accent strip lights like Reference 2)
+  fillPoly(
+    ctx,
+    [iso(0, 0, 0, ox, oy), iso(size, 0, 0, ox, oy), iso(size, 0, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
+    PALETTE.steelAbyss,
+  );
+  fillPoly(
+    ctx,
+    [iso(0, 0, 0, ox, oy), iso(0, size, 0, ox, oy), iso(0, size, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
+    '#090e1a',
+  );
 
-  // Letreiro neon "PROMPT AI"
-  drawPixelBorder(ctx, 112, 8, 96, 16, '#14101c', PALETTE.ink);
-  const neon = f % 6 === 5 ? PALETTE.cyanDark : PALETTE.cyanBright;
-  const glyphs = [0b111, 0b101, 0b111, 0b100, 0b100];
-  for (let c = 0; c < 9; c++) {
-    if (c === 6) continue;
-    for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 3; gx++) {
-      if ((glyphs[(gy + c) % 5] >> (2 - gx)) & 1) px(ctx, 120 + c * 9 + gx * 2, 11 + gy * 2, 2, 2, c > 6 ? PALETTE.goldBright : neon);
-    }
+  // Red security strip lights along pillars (Reference 2 motif)
+  for (let z = 14; z < wallH - 12; z += 22) {
+    const r1 = iso(size - 6, 0, z, ox, oy);
+    const r2 = iso(0, size - 6, z, ox, oy);
+    bayerGlow(ctx, r1[0], r1[1], 14, 9, PALETTE.redMid, 0.5);
+    bayerGlow(ctx, r2[0], r2[1], 14, 9, PALETTE.redMid, 0.5);
+    px(ctx, r1[0] - 2, r1[1], 5, 2, PALETTE.redBright);
+    px(ctx, r2[0] - 2, r2[1], 5, 2, PALETTE.redBright);
   }
 
-  // Telão central de métricas (ponto de clique principal)
-  drawPixelBorder(ctx, 118, 30, 84, 48, PALETTE.steelDark, PALETTE.ink, PALETTE.steelLight);
-  px(ctx, 122, 34, 76, 40, '#0b1a33');
-  for (let i = 0; i < 12; i++) {
-    const h = 6 + ((i * 7 + f * 3) % 22);
-    px(ctx, 126 + i * 6, 70 - h, 4, h, i % 3 ? PALETTE.mintBright : PALETTE.cyanBright);
-  }
-  px(ctx, 126, 38, 30, 2, PALETTE.goldBright);
-  px(ctx, 126, 42, 18, 2, PALETTE.metalWhite);
-  px(ctx, 158, 78, 4, 22, PALETTE.steelMid);
+  // Giant Matrix / Analytics Wall Screens on upper back walls (Reference 2 top level!)
+  const scrGlow = iso(48, 0, 74, ox, oy);
+  bayerGlow(ctx, scrGlow[0], scrGlow[1], 68, 34, PALETTE.mintMid, 0.4);
+  isoScreen(ctx, ox, oy, 10, 0, 56, 90, 38, 'left', '#051a14', PALETTE.mintBright, PALETTE.mintGlow, frame);
 
-  // Ilhas de mesas com monitores
-  for (const dx of [96, 196]) {
-    drawPixelBorder(ctx, dx, 104, 74, 8, PALETTE.metalWhite, PALETTE.ink, '#ffffff', PALETTE.steelHi);
-    for (let m = 0; m < 3; m++) {
-      const mx = dx + 6 + m * 23;
-      drawPixelBorder(ctx, mx, 88, 18, 14, PALETTE.ink, PALETTE.ink);
-      px(ctx, mx + 2, 90, 14, 10, m === 1 ? '#1d2f52' : '#152442');
-      px(ctx, mx + 4, 92, 6 + ((m + f) % 6), 2, [PALETTE.cyanBright, PALETTE.goldBright, PALETTE.mintBright][m]);
-      px(ctx, mx + 8, 102, 2, 2, PALETTE.steelMid);
-    }
-    px(ctx, dx + 4, 112, 3, 18, PALETTE.ink);
-    px(ctx, dx + 67, 112, 3, 18, PALETTE.ink);
+  const scrGlow2 = iso(0, 48, 74, ox, oy);
+  bayerGlow(ctx, scrGlow2[0], scrGlow2[1], 56, 30, PALETTE.cyanMid, 0.35);
+  isoScreen(ctx, ox, oy, 0, 12, 56, 86, 38, 'right', '#061524', PALETTE.cyanBright, PALETTE.cyanGlow, frame + 3);
+
+  // Main Lower Floor Slab + Checkered Steel Grid
+  isoBox(ctx, ox, oy, 0, 0, -8, size, size, 8, {
+    top: PALETTE.steelAbyss,
+    left: PALETTE.steelDark,
+    right: PALETTE.void,
+  });
+  isoCheckerFloor(ctx, ox, oy, 10, 10, 11.8, '#0b1324', '#132036', PALETTE.ink);
+
+  // Raised Upper Command Deck / Catwalk (gx: 0..64, gy: 0..64, gz: 26)
+  isoBox(ctx, ox, oy, 2, 2, 24, 62, 62, 5, {
+    top: PALETTE.steelMid,
+    left: PALETTE.steelDark,
+    right: PALETTE.steelAbyss,
+    hi: PALETTE.steelLight,
+  });
+
+  // Catwalk railings along front edges of raised deck
+  for (let i = 4; i <= 62; i += 10) {
+    const p1 = iso(i, 64, 29, ox, oy);
+    const p2 = iso(i, 64, 38, ox, oy);
+    pixelLine(ctx, p1[0], p1[1], p2[0], p2[1], PALETTE.steelLight);
+    const q1 = iso(64, i, 29, ox, oy);
+    const q2 = iso(64, i, 38, ox, oy);
+    pixelLine(ctx, q1[0], q1[1], q2[0], q2[1], PALETTE.steelLight);
   }
-  // Sofá & pufes (lounge à direita)
-  drawPixelBorder(ctx, 280, 112, 36, 18, PALETTE.redMid, PALETTE.ink, PALETTE.redBright, PALETTE.redDark);
-  drawPixelBorder(ctx, 286, 104, 26, 10, PALETTE.redMid, PALETTE.ink, PALETTE.redBright);
-  drawPixelBorder(ctx, 262, 124, 12, 10, PALETTE.goldMid, PALETTE.ink, PALETTE.goldBright);
-  // Plantas
-  for (const pxx of [84, 182]) {
-    drawPixelBorder(ctx, pxx, 116, 10, 12, PALETTE.steelMid, PALETTE.ink);
-    for (let l = 0; l < 5; l++) px(ctx, pxx - 3 + l * 3, 100 + (l % 2) * 5, 3, 16 - (l % 2) * 5, l % 2 ? PALETTE.mintMid : PALETTE.mintDark);
-  }
-  // Luzes pendentes industriais
-  for (const lx of [100, 150, 220, 270]) {
-    px(ctx, lx, 0, 1, 26, PALETTE.ink);
-    drawPixelBorder(ctx, lx - 5, 26, 11, 6, '#22202a', PALETTE.ink);
-    px(ctx, lx - 3, 31, 7, 2, PALETTE.goldGlow);
+  const railA = iso(2, 64, 38, ox, oy);
+  const railB = iso(64, 64, 38, ox, oy);
+  const railC = iso(64, 2, 38, ox, oy);
+  pixelLine(ctx, railA[0], railA[1], railB[0], railB[1], PALETTE.steelHi);
+  pixelLine(ctx, railB[0], railB[1], railC[0], railC[1], PALETTE.steelHi);
+
+  // Server racks flanking upper deck
+  isoServerRack(ctx, ox, oy, 4, 4, 29, 14, 12, 26, frame, PALETTE.cyanBright, PALETTE.mintBright);
+  isoServerRack(ctx, ox, oy, 20, 4, 29, 14, 12, 26, frame + 2, PALETTE.mintBright, PALETTE.cyanBright);
+  isoServerRack(ctx, ox, oy, 4, 20, 29, 12, 14, 26, frame + 4, PALETTE.cyanBright, PALETTE.redBright);
+
+  // Dual Hologram Pedestals + Floating Cyan Wireframe Cubes (Reference 2 middle floor!)
+  // Left Hologram (PROMPT core)
+  isoBox(ctx, ox, oy, 24, 34, 29, 16, 16, 6, {
+    top: PALETTE.cyanDark,
+    left: PALETTE.steelMid,
+    right: PALETTE.steelDark,
+    hi: PALETTE.cyanBright,
+  });
+  isoHologramCube(ctx, ox, oy, 26, 36, 38, 12, frame, PALETTE.cyanBright);
+
+  // Right Hologram (DADOS core)
+  isoBox(ctx, ox, oy, 44, 18, 29, 14, 14, 6, {
+    top: PALETTE.mintDark,
+    left: PALETTE.steelMid,
+    right: PALETTE.steelDark,
+    hi: PALETTE.mintBright,
+  });
+  isoHologramCube(ctx, ox, oy, 46, 20, 38, 10, frame + 4, PALETTE.mintBright);
+
+  // Lower Deck Dev Workstations (front-left and front-right)
+  const stations = [
+    [16, 76, '#38bdf8'],
+    [44, 76, '#f472b6'],
+    [78, 24, '#34d399'],
+    [78, 54, '#fbbf24'],
+    [78, 82, '#a78bfa'],
+  ];
+  for (let i = 0; i < stations.length; i++) {
+    const [dx, dy, shirt] = stations[i];
+    isoBox(ctx, ox, oy, dx, dy, 0, 20, 12, 13, {
+      top: PALETTE.steelMid,
+      left: PALETTE.steelDark,
+      right: PALETTE.steelAbyss,
+      hi: PALETTE.steelLight,
+    });
+    isoScreen(ctx, ox, oy, dx + 2, dy + 3, 14, 16, 7, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.cyanGlow, frame + i);
+    isoWorker(ctx, ox, oy, dx + 7, dy + 13, 0, shirt, frame + i);
   }
 }
