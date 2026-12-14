@@ -105,12 +105,15 @@ export function render2D(ctx, helpers, state) {
     right: '#0f172a',
   });
 
-  // Central Dark-Wood Desk Island with 2 Empty Chairs (filled when staff are hired!)
-  gdtWorkstation(ctx, ox, oy, s, 22, 42, 0, { w: 22, d: 12, dual: true, screenColor: '#38bdf8' }, frame);
-  gdtChair(ctx, ox, oy, s, 29, 56, 0);
+  // Central Dark-Wood Desk Island: 1 Founder desk + 2 Staff desks (empty chairs until hired!)
+  gdtWorkstation(ctx, ox, oy, s, 22, 34, 0, { w: 22, d: 12, dual: true, screenColor: '#38bdf8' }, frame);
+  gdtChair(ctx, ox, oy, s, 29, 48, 0);
 
-  gdtWorkstation(ctx, ox, oy, s, 46, 42, 0, { w: 22, d: 12, dual: true, screenColor: '#34d399' }, frame);
-  gdtChair(ctx, ox, oy, s, 53, 56, 0);
+  gdtWorkstation(ctx, ox, oy, s, 46, 34, 0, { w: 22, d: 12, dual: true, screenColor: '#34d399' }, frame);
+  gdtChair(ctx, ox, oy, s, 53, 48, 0);
+
+  gdtWorkstation(ctx, ox, oy, s, 22, 66, 0, { w: 22, d: 12, dual: true, screenColor: '#a78bfa' }, frame);
+  gdtChair(ctx, ox, oy, s, 29, 80, 0);
 
   // Conference table + dark chairs
   gdtBox(ctx, ox, oy, s, 82, 58, 0, 20, 28, 11, {
