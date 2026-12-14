@@ -127,6 +127,23 @@ export function gdtCutawayWalls(ctx, ox, oy, s, sx, sy, wallH, thick, colors) {
   }
 }
 
+/** Empty swivel chair (filled dynamically when an employee is hired!) */
+export function gdtChair(ctx, ox, oy, s, gx, gy, gz = 0) {
+  // Seat cushion
+  gdtBox(ctx, ox, oy, s, gx, gy, gz, 6.5, 6.5, 4.5, {
+    top: '#334155',
+    left: '#1e293b',
+    right: '#0f172a',
+    shadow: true,
+  });
+  // Backrest
+  gdtBox(ctx, ox, oy, s, gx, gy + 4.8, gz + 4.5, 6.5, 1.7, 6.2, {
+    top: '#475569',
+    left: '#334155',
+    right: '#1e293b',
+  });
+}
+
 /** Animated NPC developer/worker typing at a desk */
 export function gdtWorker(ctx, ox, oy, s, gx, gy, gz, opts, frame) {
   const shirt = opts.shirt ?? '#3b82f6';

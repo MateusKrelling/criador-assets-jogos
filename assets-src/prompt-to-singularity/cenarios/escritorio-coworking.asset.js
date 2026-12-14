@@ -2,6 +2,7 @@ import {
   gdtBg,
   gdtBookshelf,
   gdtBox,
+  gdtChair,
   gdtCorkboard,
   gdtCutawayWalls,
   gdtFloor,
@@ -10,7 +11,6 @@ import {
   gdtPoly,
   gdtRack,
   gdtWindow,
-  gdtWorker,
   gdtWorkstation,
 } from '../gdt.js';
 
@@ -105,18 +105,12 @@ export function render2D(ctx, helpers, state) {
     right: '#0f172a',
   });
 
-  // Central Dark-Wood Desk Island with 4 Animated NPCs + Animated Monitors
-  gdtWorkstation(ctx, ox, oy, s, 22, 34, 0, { w: 22, d: 12, dual: true, screenColor: '#38bdf8' }, frame);
-  gdtWorker(ctx, ox, oy, s, 29, 48, 0, { shirt: '#2563eb', hair: '#2d1e17', phase: 0 }, frame);
+  // Central Dark-Wood Desk Island with 2 Empty Chairs (filled when staff are hired!)
+  gdtWorkstation(ctx, ox, oy, s, 22, 42, 0, { w: 22, d: 12, dual: true, screenColor: '#38bdf8' }, frame);
+  gdtChair(ctx, ox, oy, s, 29, 56, 0);
 
-  gdtWorkstation(ctx, ox, oy, s, 46, 34, 0, { w: 22, d: 12, dual: true, screenColor: '#34d399' }, frame + 1);
-  gdtWorker(ctx, ox, oy, s, 53, 48, 0, { shirt: '#10b981', hair: '#6b3e26', phase: 1 }, frame);
-
-  gdtWorkstation(ctx, ox, oy, s, 22, 66, 0, { w: 22, d: 12, dual: true, screenColor: '#38bdf8' }, frame + 2);
-  gdtWorker(ctx, ox, oy, s, 29, 80, 0, { shirt: '#db2777', hair: '#1e1b18', phase: 2 }, frame);
-
-  gdtWorkstation(ctx, ox, oy, s, 46, 66, 0, { w: 22, d: 12, dual: true, screenColor: '#a78bfa' }, frame + 3);
-  gdtWorker(ctx, ox, oy, s, 53, 80, 0, { shirt: '#d97706', hair: '#78350f', phase: 3 }, frame);
+  gdtWorkstation(ctx, ox, oy, s, 46, 42, 0, { w: 22, d: 12, dual: true, screenColor: '#34d399' }, frame);
+  gdtChair(ctx, ox, oy, s, 53, 56, 0);
 
   // Conference table + dark chairs
   gdtBox(ctx, ox, oy, s, 82, 58, 0, 20, 28, 11, {

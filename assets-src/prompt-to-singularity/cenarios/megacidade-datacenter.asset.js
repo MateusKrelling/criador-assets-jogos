@@ -1,6 +1,7 @@
 import {
   gdtBg,
   gdtBox,
+  gdtChair,
   gdtCutawayWalls,
   gdtFloor,
   gdtFoosball,
@@ -8,7 +9,6 @@ import {
   gdtLine,
   gdtPlant,
   gdtRack,
-  gdtWorker,
   gdtWorkstation,
 } from '../gdt.js';
 
@@ -92,7 +92,7 @@ export function render2D(ctx, helpers, state) {
   ];
 
   for (let i = 0; i < backStaff.length; i++) {
-    const [dx, dy, shirt, hair] = backStaff[i];
+    const [dx, dy] = backStaff[i];
     gdtWorkstation(
       ctx,
       ox,
@@ -104,7 +104,7 @@ export function render2D(ctx, helpers, state) {
       { w: 22, d: 11, woodTop: '#334155', woodLeft: '#1e293b', woodRight: '#0f172a', dual: true, screenColor: '#38bdf8' },
       frame + i,
     );
-    gdtWorker(ctx, ox, oy, s, dx + 8, dy + 12, 0, { shirt, hair, phase: i }, frame);
+    gdtChair(ctx, ox, oy, s, dx + 8, dy + 12, 0);
   }
 
   // ================= CENTERPIECE: FLOATING ANIMATED 3D NEURAL NETWORK =================
@@ -185,7 +185,7 @@ export function render2D(ctx, helpers, state) {
     [60, 96, '#10b981', '#78350f'],
   ];
   for (let i = 0; i < frontStaff.length; i++) {
-    const [dx, dy, shirt, hair] = frontStaff[i];
+    const [dx, dy] = frontStaff[i];
     gdtWorkstation(
       ctx,
       ox,
@@ -197,6 +197,6 @@ export function render2D(ctx, helpers, state) {
       { w: 22, d: 11, woodTop: '#334155', woodLeft: '#1e293b', woodRight: '#0f172a', dual: true, screenColor: '#38bdf8' },
       frame + i + 2,
     );
-    gdtWorker(ctx, ox, oy, s, dx + 8, dy + 12, 0, { shirt, hair, phase: i + 2 }, frame);
+    gdtChair(ctx, ox, oy, s, dx + 8, dy + 12, 0);
   }
 }

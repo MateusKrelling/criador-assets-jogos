@@ -2,6 +2,7 @@ import {
   gdtBg,
   gdtBookshelf,
   gdtBox,
+  gdtChair,
   gdtCutawayWalls,
   gdtFloor,
   gdtFoosball,
@@ -10,7 +11,6 @@ import {
   gdtPlant,
   gdtPoly,
   gdtRack,
-  gdtWorker,
   gdtWorkstation,
 } from '../gdt.js';
 
@@ -94,7 +94,7 @@ export function render2D(ctx, helpers, state) {
     shadow: true,
   });
 
-  // 6. Row 1 desks (red R&D desks, clean spacing)
+  // 6. Row 1 desks (red R&D desks, empty chairs until staff are hired)
   gdtWorkstation(
     ctx,
     ox,
@@ -106,7 +106,7 @@ export function render2D(ctx, helpers, state) {
     { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#f472b6' },
     frame,
   );
-  gdtWorker(ctx, ox, oy, s, 52, 32, 0, { shirt: '#0ea5e9', hair: '#1e1b18', phase: 0 }, frame);
+  gdtChair(ctx, ox, oy, s, 52, 32, 0);
 
   gdtWorkstation(
     ctx,
@@ -119,14 +119,14 @@ export function render2D(ctx, helpers, state) {
     { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#38bdf8' },
     frame,
   );
-  gdtWorker(ctx, ox, oy, s, 84, 32, 0, { shirt: '#a855f7', hair: '#92400e', phase: 1 }, frame);
+  gdtChair(ctx, ox, oy, s, 84, 32, 0);
 
   // 7. Green lounge area (foosball + neatly spaced beanbags, zero overlap!)
   gdtFoosball(ctx, ox, oy, s, 8, 64, 0);
   gdtBox(ctx, ox, oy, s, 10, 88, 0, 7, 7, 7, { top: '#10b981', left: '#059669', right: '#047857', shadow: true });
   gdtBox(ctx, ox, oy, s, 24, 88, 0, 7, 7, 7, { top: '#3b82f6', left: '#2563eb', right: '#1d4ed8', shadow: true });
 
-  // 8. Row 2 desks (blue engineering desks, plenty of walkway space)
+  // 8. Row 2 desks (blue engineering desks, empty chairs until staff are hired)
   gdtWorkstation(
     ctx,
     ox,
@@ -138,7 +138,7 @@ export function render2D(ctx, helpers, state) {
     { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#34d399' },
     frame,
   );
-  gdtWorker(ctx, ox, oy, s, 52, 72, 0, { shirt: '#f59e0b', hair: '#451a03', phase: 2 }, frame);
+  gdtChair(ctx, ox, oy, s, 52, 72, 0);
 
   gdtWorkstation(
     ctx,
@@ -151,7 +151,7 @@ export function render2D(ctx, helpers, state) {
     { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#38bdf8' },
     frame,
   );
-  gdtWorker(ctx, ox, oy, s, 84, 72, 0, { shirt: '#10b981', hair: '#ca8a04', phase: 3 }, frame);
+  gdtChair(ctx, ox, oy, s, 84, 72, 0);
 
   // 9. Front accent beanbag in bottom-right corner
   gdtBox(ctx, ox, oy, s, 96, 92, 0, 7, 7, 7, { top: '#ec4899', left: '#db2777', right: '#be185d', shadow: true });
