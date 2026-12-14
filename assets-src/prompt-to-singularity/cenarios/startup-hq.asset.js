@@ -21,9 +21,9 @@ export const meta = {
   width: 960,
   height: 540,
   pixelArt: false,
-  animated: true,
-  fps: 6,
-  frames: 8,
+  animated: false,
+  fps: 1,
+  frames: 1,
   tags: ['cenario', 'tycoon-dark', 'isometrico', 'startup'],
 };
 
