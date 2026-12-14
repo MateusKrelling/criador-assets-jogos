@@ -31,7 +31,7 @@ export function render2D(ctx, helpers, state) {
   helpers.clear();
   const W = 960;
   const H = 540;
-  const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
+  const frame = state.frameIndex ?? 0;
   const ox = 480;
   const oy = 176;
   const s = 2.3;
@@ -42,7 +42,7 @@ export function render2D(ctx, helpers, state) {
   const sy = 108;
   const wallH = 46;
 
-  // Deep warm charcoal/indigo loft floor (static, zero flicker)
+  // 1. Static floor + green lounge zone
   gdtFloor(ctx, ox, oy, s, sx, sy, 6, {
     top: '#242238',
     left: '#161424',
@@ -51,7 +51,6 @@ export function render2D(ctx, helpers, state) {
     gridStep: 14,
   });
 
-  // Dark emerald lounge zone on front-left
   const greenFloor = [
     gdtIso(0, 52, 0.3, ox, oy, s),
     gdtIso(38, 52, 0.3, ox, oy, s),
@@ -60,7 +59,7 @@ export function render2D(ctx, helpers, state) {
   ];
   gdtPoly(ctx, greenFloor, '#164236', '#103028', 1.2);
 
-  // Rich dark burgundy/wine walls (distinct startup loft identity!)
+  // 2. Cutaway back walls
   gdtCutawayWalls(ctx, ox, oy, s, sx, sy, wallH, 4, {
     cap: '#475569',
     leftWall: '#592335',
@@ -68,50 +67,92 @@ export function render2D(ctx, helpers, state) {
     baseboard: '#290f18',
   });
 
-  // Warm amber-brown half-wall divider
-  gdtBox(ctx, ox, oy, s, 0, 50, 0, 36, 3, 24, {
+  // 3. Wall-mounted whiteboard on back-left wall
+  const wbPts = [
+    gdtIso(44, 0.4, 14, ox, oy, s),
+    gdtIso(88, 0.4, 14, ox, oy, s),
+    gdtIso(88, 0.4, 38, ox, oy, s),
+    gdtIso(44, 0.4, 38, ox, oy, s),
+  ];
+  gdtPoly(ctx, wbPts, '#0f172a', '#64748b', 2.2);
+  gdtLine(ctx, gdtIso(48, 0.5, 31, ox, oy, s), gdtIso(78, 0.5, 31, ox, oy, s), '#38bdf8', 2);
+  gdtLine(ctx, gdtIso(48, 0.5, 25, ox, oy, s), gdtIso(82, 0.5, 25, ox, oy, s), '#f472b6', 2);
+  gdtLine(ctx, gdtIso(48, 0.5, 19, ox, oy, s), gdtIso(70, 0.5, 19, ox, oy, s), '#34d399', 2);
+
+  // 4. Back-most objects (strict isometric back-to-front painter's order: lowest gx + gy first!)
+  gdtPlant(ctx, ox, oy, s, 4, 4, 0);
+  gdtBookshelf(ctx, ox, oy, s, 20, 3, 0, 'left');
+  gdtRack(ctx, ox, oy, s, 4, 18, 0);
+  gdtRack(ctx, ox, oy, s, 4, 33, 0);
+  gdtPlant(ctx, ox, oy, s, 102, 4, 0);
+
+  // 5. Orange half-wall divider (drawn AFTER the racks behind it!)
+  gdtBox(ctx, ox, oy, s, 0, 50, 0, 34, 3, 22, {
     top: '#475569',
     left: '#7c3f1d',
     right: '#5c2d13',
     shadow: true,
   });
 
-  // Dark glass whiteboard on back-left wall
-  const wbPts = [
-    gdtIso(44, 0.4, 12, ox, oy, s),
-    gdtIso(88, 0.4, 12, ox, oy, s),
-    gdtIso(88, 0.4, 38, ox, oy, s),
-    gdtIso(44, 0.4, 38, ox, oy, s),
-  ];
-  gdtPoly(ctx, wbPts, '#0f172a', '#64748b', 2.2);
-  gdtLine(ctx, gdtIso(48, 0.5, 30, ox, oy, s), gdtIso(78, 0.5, 30, ox, oy, s), '#38bdf8', 2);
-  gdtLine(ctx, gdtIso(48, 0.5, 24, ox, oy, s), gdtIso(82, 0.5, 24, ox, oy, s), '#f472b6', 2);
-  gdtLine(ctx, gdtIso(48, 0.5, 18, ox, oy, s), gdtIso(70, 0.5, 18, ox, oy, s), '#34d399', 2);
+  // 6. Row 1 desks (red R&D desks, clean spacing)
+  gdtWorkstation(
+    ctx,
+    ox,
+    oy,
+    s,
+    44,
+    18,
+    0,
+    { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#f472b6' },
+    frame,
+  );
+  gdtWorker(ctx, ox, oy, s, 52, 32, 0, { shirt: '#0ea5e9', hair: '#1e1b18', phase: 0 }, frame);
 
-  // Bookshelf + Server Racks in back corner
-  gdtBookshelf(ctx, ox, oy, s, 26, 4, 0, 'left');
-  gdtRack(ctx, ox, oy, s, 10, 16, 0);
-  gdtRack(ctx, ox, oy, s, 10, 30, 0);
+  gdtWorkstation(
+    ctx,
+    ox,
+    oy,
+    s,
+    76,
+    18,
+    0,
+    { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#38bdf8' },
+    frame,
+  );
+  gdtWorker(ctx, ox, oy, s, 84, 32, 0, { shirt: '#a855f7', hair: '#92400e', phase: 1 }, frame);
 
-  // Lounge Foosball + Colorful Dark Beanbag Cubes
-  gdtFoosball(ctx, ox, oy, s, 10, 74, 0);
-  gdtBox(ctx, ox, oy, s, 44, 28, 0, 7, 7, 7, { top: '#10b981', left: '#059669', right: '#047857', shadow: true });
-  gdtBox(ctx, ox, oy, s, 44, 38, 0, 7, 7, 7, { top: '#3b82f6', left: '#2563eb', right: '#1d4ed8', shadow: true });
-  gdtBox(ctx, ox, oy, s, 96, 86, 0, 7, 7, 7, { top: '#ec4899', left: '#db2777', right: '#be185d', shadow: true });
+  // 7. Green lounge area (foosball + neatly spaced beanbags, zero overlap!)
+  gdtFoosball(ctx, ox, oy, s, 8, 64, 0);
+  gdtBox(ctx, ox, oy, s, 10, 88, 0, 7, 7, 7, { top: '#10b981', left: '#059669', right: '#047857', shadow: true });
+  gdtBox(ctx, ox, oy, s, 24, 88, 0, 7, 7, 7, { top: '#3b82f6', left: '#2563eb', right: '#1d4ed8', shadow: true });
 
-  // Modern Startup Desks (4 animated devs + animated dual monitors)
-  gdtWorkstation(ctx, ox, oy, s, 48, 22, 0, { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#f472b6' }, frame);
-  gdtWorker(ctx, ox, oy, s, 56, 36, 0, { shirt: '#0ea5e9', hair: '#1e1b18', phase: 0 }, frame);
+  // 8. Row 2 desks (blue engineering desks, plenty of walkway space)
+  gdtWorkstation(
+    ctx,
+    ox,
+    oy,
+    s,
+    44,
+    58,
+    0,
+    { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#34d399' },
+    frame,
+  );
+  gdtWorker(ctx, ox, oy, s, 52, 72, 0, { shirt: '#f59e0b', hair: '#451a03', phase: 2 }, frame);
 
-  gdtWorkstation(ctx, ox, oy, s, 78, 22, 0, { w: 24, d: 12, woodTop: '#7f1d1d', woodLeft: '#611616', woodRight: '#450f0f', dual: true, screenColor: '#38bdf8' }, frame + 1);
-  gdtWorker(ctx, ox, oy, s, 86, 36, 0, { shirt: '#a855f7', hair: '#92400e', phase: 1 }, frame);
+  gdtWorkstation(
+    ctx,
+    ox,
+    oy,
+    s,
+    76,
+    58,
+    0,
+    { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#38bdf8' },
+    frame,
+  );
+  gdtWorker(ctx, ox, oy, s, 84, 72, 0, { shirt: '#10b981', hair: '#ca8a04', phase: 3 }, frame);
 
-  gdtWorkstation(ctx, ox, oy, s, 48, 56, 0, { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#34d399' }, frame + 2);
-  gdtWorker(ctx, ox, oy, s, 56, 70, 0, { shirt: '#f59e0b', hair: '#451a03', phase: 2 }, frame);
-
-  gdtWorkstation(ctx, ox, oy, s, 78, 56, 0, { w: 24, d: 12, woodTop: '#1e3a8a', woodLeft: '#172554', woodRight: '#0f172a', dual: true, screenColor: '#38bdf8' }, frame + 3);
-  gdtWorker(ctx, ox, oy, s, 86, 70, 0, { shirt: '#10b981', hair: '#ca8a04', phase: 3 }, frame);
-
-  gdtPlant(ctx, ox, oy, s, 4, 4, 0);
-  gdtPlant(ctx, ox, oy, s, 102, 4, 0);
+  // 9. Front accent beanbag in bottom-right corner
+  gdtBox(ctx, ox, oy, s, 96, 92, 0, 7, 7, 7, { top: '#ec4899', left: '#db2777', right: '#be185d', shadow: true });
 }
