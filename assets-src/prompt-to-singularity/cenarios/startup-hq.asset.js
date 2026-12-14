@@ -1,148 +1,138 @@
 import {
-  PALETTE,
-  bayerGlow,
-  fillPoly,
-  iso,
-  isoBox,
-  isoCheckerFloor,
-  isoHologramCube,
-  isoScreen,
-  isoServerRack,
-  isoWorker,
-  pixelLine,
-  px,
-} from '../palette.js';
+  gdtBg,
+  gdtBookshelf,
+  gdtBox,
+  gdtCutawayWalls,
+  gdtFloor,
+  gdtFoosball,
+  gdtIso,
+  gdtLine,
+  gdtPlant,
+  gdtPoly,
+  gdtWorker,
+  gdtWorkstation,
+} from '../gdt.js';
 
 export const meta = {
   id: 'startup-hq',
-  name: 'Startup HQ Command Deck Isométrico',
+  name: 'Startup HQ R&D Lab (Estilo Tycoon)',
   type: '2d',
-  width: 480,
-  height: 270,
-  pixelArt: true,
+  width: 960,
+  height: 540,
+  pixelArt: false,
   animated: true,
   fps: 6,
   frames: 8,
-  tags: ['cenario', 'isometrico', 'startup', 'holograma', 'pixel-art'],
+  tags: ['cenario', 'tycoon', 'isometrico', 'startup', 'lab'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const W = 480;
-  const H = 270;
+  const W = 960;
+  const H = 540;
   const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
-  const ox = 240;
-  const oy = 114;
+  const ox = 480;
+  const oy = 176;
+  const s = 2.3;
 
-  px(ctx, 0, 0, W, H, PALETTE.void);
-  bayerGlow(ctx, 240, 140, 230, 130, PALETTE.steelAbyss, 0.55);
+  gdtBg(ctx, W, H, '#fff8eb', '#f5e2c4');
 
-  const size = 118;
-  const wallH = 104;
+  const sx = 114;
+  const sy = 108;
+  const wallH = 46;
 
-  // Back walls (dark cyberpunk steel with red accent strip lights like Reference 2)
-  fillPoly(
-    ctx,
-    [iso(0, 0, 0, ox, oy), iso(size, 0, 0, ox, oy), iso(size, 0, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
-    PALETTE.steelAbyss,
-  );
-  fillPoly(
-    ctx,
-    [iso(0, 0, 0, ox, oy), iso(0, size, 0, ox, oy), iso(0, size, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
-    '#090e1a',
-  );
-
-  // Red security strip lights along pillars (Reference 2 motif)
-  for (let z = 14; z < wallH - 12; z += 22) {
-    const r1 = iso(size - 6, 0, z, ox, oy);
-    const r2 = iso(0, size - 6, z, ox, oy);
-    bayerGlow(ctx, r1[0], r1[1], 14, 9, PALETTE.redMid, 0.5);
-    bayerGlow(ctx, r2[0], r2[1], 14, 9, PALETTE.redMid, 0.5);
-    px(ctx, r1[0] - 2, r1[1], 5, 2, PALETTE.redBright);
-    px(ctx, r2[0] - 2, r2[1], 5, 2, PALETTE.redBright);
-  }
-
-  // Giant Matrix / Analytics Wall Screens on upper back walls (Reference 2 top level!)
-  const scrGlow = iso(48, 0, 74, ox, oy);
-  bayerGlow(ctx, scrGlow[0], scrGlow[1], 68, 34, PALETTE.mintMid, 0.4);
-  isoScreen(ctx, ox, oy, 10, 0, 56, 90, 38, 'left', '#051a14', PALETTE.mintBright, PALETTE.mintGlow, frame);
-
-  const scrGlow2 = iso(0, 48, 74, ox, oy);
-  bayerGlow(ctx, scrGlow2[0], scrGlow2[1], 56, 30, PALETTE.cyanMid, 0.35);
-  isoScreen(ctx, ox, oy, 0, 12, 56, 86, 38, 'right', '#061524', PALETTE.cyanBright, PALETTE.cyanGlow, frame + 3);
-
-  // Main Lower Floor Slab + Checkered Steel Grid
-  isoBox(ctx, ox, oy, 0, 0, -8, size, size, 8, {
-    top: PALETTE.steelAbyss,
-    left: PALETTE.steelDark,
-    right: PALETTE.void,
-  });
-  isoCheckerFloor(ctx, ox, oy, 10, 10, 11.8, '#0b1324', '#132036', PALETTE.ink);
-
-  // Raised Upper Command Deck / Catwalk (gx: 0..64, gy: 0..64, gz: 26)
-  isoBox(ctx, ox, oy, 2, 2, 24, 62, 62, 5, {
-    top: PALETTE.steelMid,
-    left: PALETTE.steelDark,
-    right: PALETTE.steelAbyss,
-    hi: PALETTE.steelLight,
+  // Sunny honey-yellow main floor (Ref 3 R&D Lab!)
+  gdtFloor(ctx, ox, oy, s, sx, sy, 6, {
+    top: '#f7c552',
+    left: '#8d949e',
+    right: '#6b727c',
+    gridColor: 'rgba(180, 110, 20, 0.1)',
+    gridStep: 14,
   });
 
-  // Catwalk railings along front edges of raised deck
-  for (let i = 4; i <= 62; i += 10) {
-    const p1 = iso(i, 64, 29, ox, oy);
-    const p2 = iso(i, 64, 38, ox, oy);
-    pixelLine(ctx, p1[0], p1[1], p2[0], p2[1], PALETTE.steelLight);
-    const q1 = iso(64, i, 29, ox, oy);
-    const q2 = iso(64, i, 38, ox, oy);
-    pixelLine(ctx, q1[0], q1[1], q2[0], q2[1], PALETTE.steelLight);
-  }
-  const railA = iso(2, 64, 38, ox, oy);
-  const railB = iso(64, 64, 38, ox, oy);
-  const railC = iso(64, 2, 38, ox, oy);
-  pixelLine(ctx, railA[0], railA[1], railB[0], railB[1], PALETTE.steelHi);
-  pixelLine(ctx, railB[0], railB[1], railC[0], railC[1], PALETTE.steelHi);
-
-  // Server racks flanking upper deck
-  isoServerRack(ctx, ox, oy, 4, 4, 29, 14, 12, 26, frame, PALETTE.cyanBright, PALETTE.mintBright);
-  isoServerRack(ctx, ox, oy, 20, 4, 29, 14, 12, 26, frame + 2, PALETTE.mintBright, PALETTE.cyanBright);
-  isoServerRack(ctx, ox, oy, 4, 20, 29, 12, 14, 26, frame + 4, PALETTE.cyanBright, PALETTE.redBright);
-
-  // Dual Hologram Pedestals + Floating Cyan Wireframe Cubes (Reference 2 middle floor!)
-  // Left Hologram (PROMPT core)
-  isoBox(ctx, ox, oy, 24, 34, 29, 16, 16, 6, {
-    top: PALETTE.cyanDark,
-    left: PALETTE.steelMid,
-    right: PALETTE.steelDark,
-    hi: PALETTE.cyanBright,
-  });
-  isoHologramCube(ctx, ox, oy, 26, 36, 38, 12, frame, PALETTE.cyanBright);
-
-  // Right Hologram (DADOS core)
-  isoBox(ctx, ox, oy, 44, 18, 29, 14, 14, 6, {
-    top: PALETTE.mintDark,
-    left: PALETTE.steelMid,
-    right: PALETTE.steelDark,
-    hi: PALETTE.mintBright,
-  });
-  isoHologramCube(ctx, ox, oy, 46, 20, 38, 10, frame + 4, PALETTE.mintBright);
-
-  // Lower Deck Dev Workstations (front-left and front-right)
-  const stations = [
-    [16, 76, '#38bdf8'],
-    [44, 76, '#f472b6'],
-    [78, 24, '#34d399'],
-    [78, 54, '#fbbf24'],
-    [78, 82, '#a78bfa'],
+  // Green lounge zone on front-left (gx: 0..38, gy: 52..108)
+  const greenFloor = [
+    gdtIso(0, 52, 0.3, ox, oy, s),
+    gdtIso(38, 52, 0.3, ox, oy, s),
+    gdtIso(38, sy, 0.3, ox, oy, s),
+    gdtIso(0, sy, 0.3, ox, oy, s),
   ];
-  for (let i = 0; i < stations.length; i++) {
-    const [dx, dy, shirt] = stations[i];
-    isoBox(ctx, ox, oy, dx, dy, 0, 20, 12, 13, {
-      top: PALETTE.steelMid,
-      left: PALETTE.steelDark,
-      right: PALETTE.steelAbyss,
-      hi: PALETTE.steelLight,
-    });
-    isoScreen(ctx, ox, oy, dx + 2, dy + 3, 14, 16, 7, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.cyanGlow, frame + i);
-    isoWorker(ctx, ox, oy, dx + 7, dy + 13, 0, shirt, frame + i);
-  }
+  gdtPoly(ctx, greenFloor, '#6bc784', '#4da364', 1.2);
+
+  // Vibrant coral-red cutaway walls (Ref 3!)
+  gdtCutawayWalls(ctx, ox, oy, s, sx, sy, wallH, 4, {
+    cap: '#8c9299',
+    leftWall: '#ef5b6c',
+    rightWall: '#d94859',
+    baseboard: '#b83546',
+  });
+
+  // Orange half-wall divider separating lounge
+  gdtBox(ctx, ox, oy, s, 0, 50, 0, 36, 3, 24, {
+    top: '#9aa0a6',
+    left: '#f59e42',
+    right: '#d97c26',
+    shadow: true,
+  });
+
+  // Giant Whiteboard on back-left wall
+  const wbPts = [
+    gdtIso(44, 0.4, 12, ox, oy, s),
+    gdtIso(88, 0.4, 12, ox, oy, s),
+    gdtIso(88, 0.4, 38, ox, oy, s),
+    gdtIso(44, 0.4, 38, ox, oy, s),
+  ];
+  gdtPoly(ctx, wbPts, '#f8fafc', '#94a3b8', 2.4);
+  gdtLine(ctx, gdtIso(48, 0.5, 30, ox, oy, s), gdtIso(78, 0.5, 30, ox, oy, s), '#3b82f6', 2);
+  gdtLine(ctx, gdtIso(48, 0.5, 24, ox, oy, s), gdtIso(82, 0.5, 24, ox, oy, s), '#ef4444', 2);
+  gdtLine(ctx, gdtIso(48, 0.5, 18, ox, oy, s), gdtIso(70, 0.5, 18, ox, oy, s), '#10b981', 2);
+
+  // R&D Lab sign on back-right wall
+  const signPts = [
+    gdtIso(0.4, 14, 28, ox, oy, s),
+    gdtIso(0.4, 38, 28, ox, oy, s),
+    gdtIso(0.4, 38, 38, ox, oy, s),
+    gdtIso(0.4, 14, 38, ox, oy, s),
+  ];
+  gdtPoly(ctx, signPts, '#f8fafc', '#64748b', 2);
+
+  // Bookshelf + Server Core Hub in upper-center
+  gdtBookshelf(ctx, ox, oy, s, 26, 4, 0, 'left');
+  gdtBox(ctx, ox, oy, s, 14, 16, 0, 14, 14, 22, {
+    top: '#f1f5f9',
+    left: '#38bdf8',
+    right: '#0284c7',
+    shadow: true,
+  });
+
+  // Colorful Lounge Foosball Table + Beanbag Cubes!
+  gdtFoosball(ctx, ox, oy, s, 10, 74, 0);
+  gdtBox(ctx, ox, oy, s, 44, 28, 0, 7, 7, 7, { top: '#4ade80', left: '#22c55e', right: '#16a34a', shadow: true });
+  gdtBox(ctx, ox, oy, s, 44, 38, 0, 7, 7, 7, { top: '#60a5fa', left: '#3b82f6', right: '#2563eb', shadow: true });
+  gdtBox(ctx, ox, oy, s, 96, 86, 0, 7, 7, 7, { top: '#f87171', left: '#ef4444', right: '#dc2626', shadow: true });
+
+  // Modern Startup Desks (Red & Blue themed islands like Ref 3!)
+  gdtWorkstation(ctx, ox, oy, s, 48, 22, 0, { w: 24, d: 12, woodTop: '#f87171', woodLeft: '#dc2626', woodRight: '#b91c1c', dual: true }, frame);
+  gdtWorker(ctx, ox, oy, s, 56, 36, 0, { shirt: '#0ea5e9', hair: '#1e1b18', phase: 0 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 78, 22, 0, { w: 24, d: 12, woodTop: '#f87171', woodLeft: '#dc2626', woodRight: '#b91c1c', dual: true }, frame + 2);
+  gdtWorker(ctx, ox, oy, s, 86, 36, 0, { shirt: '#a855f7', hair: '#92400e', phase: 1.4 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 48, 56, 0, { w: 24, d: 12, woodTop: '#60a5fa', woodLeft: '#2563eb', woodRight: '#1d4ed8', dual: true }, frame + 4);
+  gdtWorker(ctx, ox, oy, s, 56, 70, 0, { shirt: '#f59e0b', hair: '#451a03', phase: 2.8 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 78, 56, 0, { w: 24, d: 12, woodTop: '#60a5fa', woodLeft: '#2563eb', woodRight: '#1d4ed8', dual: true }, frame + 6);
+  gdtWorker(ctx, ox, oy, s, 86, 70, 0, { shirt: '#10b981', hair: '#facc15', phase: 4.1 }, frame);
+
+  // Green Screen Studio corner on right (Ref 3!)
+  const gsPts = [
+    gdtIso(108, 20, 0, ox, oy, s),
+    gdtIso(108, 44, 0, ox, oy, s),
+    gdtIso(108, 44, 24, ox, oy, s),
+    gdtIso(108, 20, 24, ox, oy, s),
+  ];
+  gdtPoly(ctx, gsPts, '#22c55e', '#15803d', 2);
+
+  gdtPlant(ctx, ox, oy, s, 4, 4, 0);
+  gdtPlant(ctx, ox, oy, s, 102, 4, 0);
 }

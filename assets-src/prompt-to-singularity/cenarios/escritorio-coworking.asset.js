@@ -1,165 +1,149 @@
 import {
-  PALETTE,
-  bayerGlow,
-  fillPoly,
-  iso,
-  isoBox,
-  isoCheckerFloor,
-  isoScreen,
-  isoServerRack,
-  isoWorker,
-  pixelLine,
-  px,
-} from '../palette.js';
+  gdtBg,
+  gdtBookshelf,
+  gdtBox,
+  gdtCorkboard,
+  gdtCutawayWalls,
+  gdtFloor,
+  gdtIso,
+  gdtPlant,
+  gdtPoly,
+  gdtWindow,
+  gdtWorker,
+  gdtWorkstation,
+} from '../gdt.js';
 
 export const meta = {
   id: 'escritorio-coworking',
-  name: 'Escritório Coworking Isométrico',
+  name: 'Escritório Coworking (Estilo Tycoon)',
   type: '2d',
-  width: 480,
-  height: 270,
-  pixelArt: true,
+  width: 960,
+  height: 540,
+  pixelArt: false,
   animated: true,
   fps: 6,
   frames: 8,
-  tags: ['cenario', 'isometrico', 'escritorio', 'coworking', 'pixel-art'],
+  tags: ['cenario', 'tycoon', 'isometrico', 'escritorio', 'coworking'],
 };
 
 export function render2D(ctx, helpers, state) {
   helpers.clear();
-  const W = 480;
-  const H = 270;
+  const W = 960;
+  const H = 540;
   const frame = state.frameIndex ?? Math.floor((state.t ?? 0) * meta.frames);
-  const ox = 240;
-  const oy = 98;
+  const ox = 480;
+  const oy = 178;
+  const s = 2.3;
 
-  px(ctx, 0, 0, W, H, PALETTE.void);
-  bayerGlow(ctx, 240, 145, 240, 130, PALETTE.steelAbyss, 0.55);
+  gdtBg(ctx, W, H, '#fffaf0', '#f3e5c0');
 
-  const size = 120;
-  const wallH = 92;
+  const sx = 112;
+  const sy = 104;
+  const wallH = 44;
 
-  // Back-left wall (dark paneled tech office)
-  fillPoly(
-    ctx,
-    [iso(0, 0, 0, ox, oy), iso(size, 0, 0, ox, oy), iso(size, 0, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
-    PALETTE.steelDark,
-  );
-  // Wall panels + red/cyan accent strips (Reference 2 style)
-  for (let gx = 10; gx < size; gx += 20) {
-    const a = iso(gx, 0, 0, ox, oy);
-    const b = iso(gx, 0, wallH, ox, oy);
-    pixelLine(ctx, a[0], a[1], b[0], b[1], PALETTE.steelAbyss);
-    const led = iso(gx + 6, 0, wallH - 12, ox, oy);
-    px(ctx, led[0], led[1], 4, 2, PALETTE.cyanBright);
-  }
-
-  // Back-right wall
-  fillPoly(
-    ctx,
-    [iso(0, 0, 0, ox, oy), iso(0, size, 0, ox, oy), iso(0, size, wallH, ox, oy), iso(0, 0, wallH, ox, oy)],
-    PALETTE.steelAbyss,
-  );
-
-  // Large panoramic night-city windows on back-left wall
-  for (let wx = 12; wx <= 84; wx += 36) {
-    const wp = [
-      iso(wx, 0, 28, ox, oy),
-      iso(wx + 28, 0, 28, ox, oy),
-      iso(wx + 28, 0, 74, ox, oy),
-      iso(wx, 0, 74, ox, oy),
-    ];
-    fillPoly(ctx, wp, '#091124', PALETTE.cyanDark, 0.2);
-    for (let bx = wx + 2; bx < wx + 24; bx += 6) {
-      const bh = 10 + ((bx * 3) % 24);
-      fillPoly(
-        ctx,
-        [
-          iso(bx, 0, 29, ox, oy),
-          iso(bx + 4, 0, 29, ox, oy),
-          iso(bx + 4, 0, 29 + bh, ox, oy),
-          iso(bx, 0, 29 + bh, ox, oy),
-        ],
-        PALETTE.void,
-      );
-      const dot = iso(bx + 1, 0, 33 + (bh % 9), ox, oy);
-      px(ctx, dot[0], dot[1], 2, 1, (bx + frame) % 3 === 0 ? PALETTE.cyanBright : PALETTE.mintBright);
-    }
-    pixelLine(ctx, wp[0][0], wp[0][1], wp[1][0], wp[1][1], PALETTE.steelLight);
-    pixelLine(ctx, wp[1][0], wp[1][1], wp[2][0], wp[2][1], PALETTE.steelLight);
-    pixelLine(ctx, wp[2][0], wp[2][1], wp[3][0], wp[3][1], PALETTE.steelLight);
-    pixelLine(ctx, wp[3][0], wp[3][1], wp[0][0], wp[0][1], PALETTE.steelLight);
-  }
-
-  // Whiteboard & analytics display on back-right wall
-  isoScreen(ctx, ox, oy, 0, 24, 34, 46, 30, 'right', PALETTE.steelDark, PALETTE.mintBright, PALETTE.cyanBright, frame);
-
-  // Floor slab + checkered dark-slate floor
-  isoBox(ctx, ox, oy, 0, 0, -8, size, size, 8, {
-    top: PALETTE.steelAbyss,
-    left: PALETTE.steelDark,
-    right: PALETTE.void,
+  // Turquoise carpet main floor (Ref 2 signature!)
+  gdtFloor(ctx, ox, oy, s, sx, sy, 6, {
+    top: '#3cb5a7',
+    left: '#8e969e',
+    right: '#6c737a',
+    gridColor: 'rgba(255,255,255,0.08)',
+    gridStep: 14,
   });
-  isoCheckerFloor(ctx, ox, oy, 10, 10, 12, '#0d1628', '#142138', PALETTE.ink);
 
-  // Ambient cyan pools under workstation rows
-  const g1 = iso(44, 44, 10, ox, oy);
-  bayerGlow(ctx, g1[0], g1[1], 70, 42, PALETTE.cyanMid, 0.35);
-  const g2 = iso(72, 72, 10, ox, oy);
-  bayerGlow(ctx, g2[0], g2[1], 65, 38, PALETTE.cyanMid, 0.3);
-
-  // Row 1 of Coworking Desks (back row) with dual cyan monitors + workers
-  const deskCoords = [
-    [16, 20, '#3b82f6'],
-    [46, 20, '#10b981'],
-    [16, 54, '#f59e0b'],
-    [46, 54, '#ec4899'],
-    [16, 86, '#a78bfa'],
-    [46, 86, '#22d3ee'],
+  // Meeting room wooden floor area on the right wing (gx: 72..112, gy: 42..104)
+  const meetFloor = [
+    gdtIso(72, 42, 0.3, ox, oy, s),
+    gdtIso(sx, 42, 0.3, ox, oy, s),
+    gdtIso(sx, sy, 0.3, ox, oy, s),
+    gdtIso(72, sy, 0.3, ox, oy, s),
   ];
+  gdtPoly(ctx, meetFloor, '#d9a05b', '#a87439', 1.2);
 
-  for (let i = 0; i < deskCoords.length; i++) {
-    const [dx, dy, shirt] = deskCoords[i];
-    // Desk body
-    isoBox(ctx, ox, oy, dx, dy, 0, 22, 12, 14, {
-      top: PALETTE.steelMid,
-      left: PALETTE.steelDark,
-      right: PALETTE.steelAbyss,
-      hi: PALETTE.steelLight,
+  // Butter-yellow / warm beige cutaway walls (Ref 2!)
+  gdtCutawayWalls(ctx, ox, oy, s, sx, sy, wallH, 4, {
+    cap: '#9aa0a6',
+    leftWall: '#ebe0be',
+    rightWall: '#dfd2ab',
+    baseboard: '#b8aa82',
+  });
+
+  // High sky-blue windows along both back walls
+  gdtWindow(ctx, ox, oy, s, 10, 0.3, 24, 22, 14, 'left');
+  gdtWindow(ctx, ox, oy, s, 38, 0.3, 24, 22, 14, 'left');
+  gdtWindow(ctx, ox, oy, s, 66, 0.3, 24, 22, 14, 'left');
+  gdtWindow(ctx, ox, oy, s, 0.3, 12, 24, 22, 14, 'right');
+  gdtWindow(ctx, ox, oy, s, 0.3, 40, 24, 22, 14, 'right');
+  gdtWindow(ctx, ox, oy, s, 0.3, 68, 24, 22, 14, 'right');
+
+  // Half-wall partition separating meeting room
+  gdtBox(ctx, ox, oy, s, 70, 42, 0, 3, 44, 28, {
+    top: '#9aa0a6',
+    left: '#e6dbb8',
+    right: '#d6c89e',
+    shadow: true,
+  });
+  gdtCorkboard(ctx, ox, oy, s, 73.2, 48, 12, 16, 12, 'right');
+
+  // Potted plants, Bookshelves & Water Cooler
+  gdtPlant(ctx, ox, oy, s, 4, 4, 0);
+  gdtPlant(ctx, ox, oy, s, 4, 92, 0);
+  gdtBookshelf(ctx, ox, oy, s, 16, 4, 0, 'left');
+  gdtBookshelf(ctx, ox, oy, s, 34, 4, 0, 'left');
+  // Water cooler
+  gdtBox(ctx, ox, oy, s, 62, 5, 0, 6, 6, 14, {
+    top: '#f8fafc',
+    left: '#e2e8f0',
+    right: '#cbd5e1',
+    shadow: true,
+  });
+  gdtBox(ctx, ox, oy, s, 63, 6, 14, 4, 4, 6, {
+    top: '#7dd3fc',
+    left: '#38bdf8',
+    right: '#0284c7',
+  });
+  // Coffee & Microwave counter
+  gdtBox(ctx, ox, oy, s, 82, 6, 0, 22, 10, 13, {
+    top: '#fef3c7',
+    left: '#e5d5a7',
+    right: '#c9b785',
+    shadow: true,
+  });
+  gdtBox(ctx, ox, oy, s, 88, 7, 13, 9, 7, 6, {
+    top: '#f8fafc',
+    left: '#334155',
+    right: '#1e293b',
+  });
+
+  // Central Mahogany Desk Island with 4 Animated Developers!
+  gdtWorkstation(ctx, ox, oy, s, 22, 34, 0, { w: 22, d: 12, woodTop: '#a3572a', woodLeft: '#87451f', woodRight: '#693416', retro: true }, frame);
+  gdtWorker(ctx, ox, oy, s, 29, 48, 0, { shirt: '#2563eb', hair: '#2d1e17', phase: 0 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 46, 34, 0, { w: 22, d: 12, woodTop: '#a3572a', woodLeft: '#87451f', woodRight: '#693416', retro: true }, frame + 2);
+  gdtWorker(ctx, ox, oy, s, 53, 48, 0, { shirt: '#10b981', hair: '#6b3e26', phase: 1.5 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 22, 66, 0, { w: 22, d: 12, woodTop: '#a3572a', woodLeft: '#87451f', woodRight: '#693416', dual: true }, frame + 4);
+  gdtWorker(ctx, ox, oy, s, 29, 80, 0, { shirt: '#ec4899', hair: '#1e1b18', phase: 3 }, frame);
+
+  gdtWorkstation(ctx, ox, oy, s, 46, 66, 0, { w: 22, d: 12, woodTop: '#a3572a', woodLeft: '#87451f', woodRight: '#693416', dual: true }, frame + 6);
+  gdtWorker(ctx, ox, oy, s, 53, 80, 0, { shirt: '#f59e0b', hair: '#92400e', phase: 4.5 }, frame);
+
+  // Meeting room conference table + chairs
+  gdtBox(ctx, ox, oy, s, 82, 58, 0, 20, 28, 11, {
+    top: '#b36b32',
+    left: '#915424',
+    right: '#703e18',
+    shadow: true,
+  });
+  for (let i = 0; i < 3; i++) {
+    gdtBox(ctx, ox, oy, s, 76, 60 + i * 9, 0, 5, 5, 7, {
+      top: '#d97706',
+      left: '#b45309',
+      right: '#92400e',
     });
-    // Dual glowing monitors
-    isoBox(ctx, ox, oy, dx + 2, dy + 2, 14, 8, 2, 8, {
-      top: PALETTE.steelLight,
-      left: PALETTE.cyanBright,
-      right: PALETTE.cyanDark,
+    gdtBox(ctx, ox, oy, s, 103, 60 + i * 9, 0, 5, 5, 7, {
+      top: '#d97706',
+      left: '#b45309',
+      right: '#92400e',
     });
-    isoBox(ctx, ox, oy, dx + 12, dy + 2, 14, 8, 2, 8, {
-      top: PALETTE.steelLight,
-      left: PALETTE.cyanBright,
-      right: PALETTE.cyanDark,
-    });
-    isoScreen(ctx, ox, oy, dx + 2, dy + 4, 15, 8, 6, 'left', PALETTE.cyanDark, PALETTE.cyanBright, PALETTE.cyanGlow, frame + i);
-    isoScreen(ctx, ox, oy, dx + 12, dy + 4, 15, 8, 6, 'left', PALETTE.cyanDark, PALETTE.mintBright, PALETTE.cyanGlow, frame + i + 2);
-    // Worker sitting at desk
-    isoWorker(ctx, ox, oy, dx + 8, dy + 13, 0, shirt, frame + i);
   }
-
-  // GPU Server Racks lined up on the right side (gx: 86..114, gy: 12..82)
-  isoServerRack(ctx, ox, oy, 92, 12, 0, 16, 14, 42, frame, PALETTE.cyanBright, PALETTE.mintBright);
-  isoServerRack(ctx, ox, oy, 92, 32, 0, 16, 14, 42, frame + 2, PALETTE.cyanBright, PALETTE.goldBright);
-  isoServerRack(ctx, ox, oy, 92, 52, 0, 16, 14, 42, frame + 4, PALETTE.mintBright, PALETTE.cyanBright);
-
-  // Coffee bar & lounge table in front-right corner
-  isoBox(ctx, ox, oy, 86, 82, 0, 22, 18, 16, {
-    top: PALETTE.woodLight,
-    left: PALETTE.woodMid,
-    right: PALETTE.woodDark,
-    hi: PALETTE.woodHi,
-  });
-  // Espresso machine
-  isoBox(ctx, ox, oy, 90, 86, 16, 8, 8, 9, {
-    top: PALETTE.metalWhite,
-    left: PALETTE.redMid,
-    right: PALETTE.redDark,
-  });
 }
